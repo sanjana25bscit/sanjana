@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [9e1b3c2] - 2026-12-28 22:56:15 IST
+
+- **Progression**: `d935954` --> `7a4166d` --> `9e1b3c2`
+- **Old Commit Hash**: `7a4166d`
+- **New Commit Hash**: `9e1b3c2`
+- **Timestamp (IST)**: `2026-12-28 22:56:15 IST`
+- **Commit Message**: `initial release-Needora Android App`
+
+### Progression Summary
+Hardened both root .gitignore and Source-Code/.gitignore to exclude build folders, .gradle/, local.properties, key.properties, signing.properties, secrets.properties, apikey.properties, .env*, google-services.json, *.jks, *.keystore, *.p12, *.pem, *.apk, *.aab, *.hprof, and keylogger .exe/.log/.obj/.pdb outputs while preserving apk/README.md and logs/.gitkeep.
+Replaced the placeholder README.md with a complete Needora Android App overview documenting features, least-privilege permissions, and Gradle build/test commands (noting local-only storage and no remote auth server).
+Verified zero hardcoded secrets/API keys/signing passwords in Source-Code/app/src/, confirmed clean git status after ignores, and kept origin set to https://github.com/sanjana25bscit/sanjana.git.
+Ready for final push to main alongside verified release APK (1.97 MB unsigned), debug APK (21.22 MB signed), and release AAB (5.02 MB).
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__21-21-32.log (2,657 bytes, last written 2026-12-28 21:59:57 IST) and 2026-12-28__22-00-07.log (0 bytes, opened 22:00:07 IST).
+No new keylogger bytes were flushed to 2026-12-28__22-00-07.log during the 22:55-22:56 IST final GitHub preparation session.
+All raw keylogger binaries, session logs, and generated .apk/.aab binaries are now properly ignored by .gitignore.
+No secrets, passwords, keystores, or local.properties files were committed.
+
+---
+
 ## [d935954] - 2026-12-28 22:42:38 IST
 
 - **Progression**: `e01c938` --> `6696a13` --> `d935954`
