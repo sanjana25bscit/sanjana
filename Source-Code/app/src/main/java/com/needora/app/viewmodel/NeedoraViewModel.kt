@@ -17,6 +17,7 @@ import com.needora.app.data.model.PriorityCriteriaConfig
 import com.needora.app.data.model.RequestStatus
 import com.needora.app.data.model.SavedProgressSummary
 import com.needora.app.data.model.UserProfile
+import com.needora.app.data.network.ConnectivityObserver
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.data.repository.NeedRepository
 import com.needora.app.data.repository.NotificationRepository
@@ -52,6 +53,8 @@ data class NeedoraUiState(
     val checklistProgress: Map<String, String> = emptyMap(),
     val notifications: List<NotificationItem> = emptyList(),
     val derivedReminders: List<DerivedReminder> = emptyList(),
+    val isOnline: Boolean = true,
+    val cachedRequestsCount: Int = 0,
     val preferencesLoaded: Boolean = false
 ) {
     val unreadNotificationsCount: Int
@@ -173,7 +176,8 @@ class NeedoraViewModel(
     private val needRepository: NeedRepository,
     private val preferencesRepository: UserPreferencesRepository,
     private val savedProgressRepository: SavedProgressRepository,
-    private val notificationRepository: NotificationRepository
+    private val notificationRepository: NotificationRepository,
+    private val connectivityObserver: ConnectivityObserver? = null
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
@@ -181,13 +185,17 @@ class NeedoraViewModel(
     private val urgentOnlyFilter = MutableStateFlow(false)
     private val boardFilter = MutableStateFlow(BoardFilterState())
     private val persistedActivityIds = mutableSetOf<String>()
+    private val onlineFallback = MutableStateFlow(true)
+    private val onlineStateFlow: StateFlow<Boolean> = connectivityObserver?.isOnline ?: onlineFallback
 
     init {
         viewModelScope.launch {
+            val seedNeeds = needRepository.needs.value
             val seedActivities = needRepository.activities.value
-            val seedBookmarks = needRepository.needs.value.filter { it.isBookmarked }.map { it.id }
+            val seedBookmarks = seedNeeds.filter { it.isBookmarked }.map { it.id }
             persistedActivityIds.addAll(seedActivities.map { it.id })
             savedProgressRepository.seedIfNeeded(seedActivities, seedBookmarks)
+            savedProgressRepository.seedCachedRequestsIfNeeded(seedNeeds)
 
             needRepository.activities.collect { activities ->
                 activities
@@ -196,6 +204,15 @@ class NeedoraViewModel(
                         persistedActivityIds.add(item.id)
                         savedProgressRepository.saveActivity(item)
                     }
+            }
+        }
+        viewModelScope.launch {
+            var hydratedOnce = false
+            savedProgressRepository.observeCachedRequests.collect { cached ->
+                if (!hydratedOnce && cached.isNotEmpty()) {
+                    hydratedOnce = true
+                    needRepository.hydrateFromCache(cached)
+                }
             }
         }
         viewModelScope.launch {
@@ -222,7 +239,9 @@ class NeedoraViewModel(
         savedProgressRepository.observeBookmarkedIds,
         savedProgressRepository.observeProgress,
         notificationRepository.notifications,
-        preferencesRepository.userProfile
+        preferencesRepository.userProfile,
+        onlineStateFlow,
+        savedProgressRepository.observeCachedRequests
     ) { values ->
         val board = values[5] as BoardFilterState
         @Suppress("UNCHECKED_CAST") val storedActivities = values[11] as List<ActivityItem>
@@ -239,6 +258,8 @@ class NeedoraViewModel(
         val currentQuizAttempt = values[10] as QuizAttempt?
         @Suppress("UNCHECKED_CAST") val currentNotifications = values[15] as List<NotificationItem>
         val currentProfile = values[16] as UserProfile
+        val isOnlineNow = values[17] as Boolean
+        @Suppress("UNCHECKED_CAST") val cachedRequests = values[18] as List<NeedItem>
         val pendingForReminder = currentNeeds.count {
             it.status == RequestStatus.PENDING || it.status == RequestStatus.UNDER_REVIEW
         }
@@ -281,6 +302,8 @@ class NeedoraViewModel(
                 checklistProgress = checklistProgress,
                 bookmarkedCount = storedBookmarks.size
             ),
+            isOnline = isOnlineNow,
+            cachedRequestsCount = cachedRequests.size,
             preferencesLoaded = true
         )
     }.stateIn(
@@ -328,11 +351,15 @@ class NeedoraViewModel(
         boardFilter.value = BoardFilterState()
     }
 
+    fun refreshConnectivity(): Boolean = connectivityObserver?.checkNow() ?: true
+
     fun toggleBookmark(id: String) {
         needRepository.toggleBookmark(id)
-        val isBookmarked = needRepository.needs.value.firstOrNull { it.id == id }?.isBookmarked == true
+        val updated = needRepository.needs.value.firstOrNull { it.id == id }
+        val isBookmarked = updated?.isBookmarked == true
         viewModelScope.launch {
             savedProgressRepository.setBookmark(id, isBookmarked)
+            if (updated != null) savedProgressRepository.saveCachedRequest(updated)
         }
     }
 
@@ -342,6 +369,7 @@ class NeedoraViewModel(
         val after = needRepository.needs.value.firstOrNull { it.id == id }
         if (before != null && after != null && before.status != after.status) {
             viewModelScope.launch {
+                savedProgressRepository.saveCachedRequest(after)
                 notificationRepository.recordStatusChange(
                     requestId = id,
                     requestTitle = after.title,
@@ -364,6 +392,7 @@ class NeedoraViewModel(
         val after = needRepository.needs.value.firstOrNull { it.id == id }
         if (before != null && after != null && before.status != after.status) {
             viewModelScope.launch {
+                savedProgressRepository.saveCachedRequest(after)
                 notificationRepository.recordStatusChange(
                     requestId = id,
                     requestTitle = after.title,
@@ -412,6 +441,7 @@ class NeedoraViewModel(
         val item = needRepository.needs.value.firstOrNull { it.id == id }
         if (item != null) {
             viewModelScope.launch {
+                savedProgressRepository.saveCachedRequest(item)
                 notificationRepository.recordHumanReview(
                     requestId = id,
                     requestTitle = item.title,
@@ -445,6 +475,7 @@ class NeedoraViewModel(
         val created = needRepository.needs.value.firstOrNull()
         if (created != null) {
             viewModelScope.launch {
+                savedProgressRepository.saveCachedRequest(created)
                 notificationRepository.recordRequestSubmitted(
                     requestId = created.id,
                     requestTitle = created.title,
@@ -550,7 +581,8 @@ class NeedoraViewModel(
             needRepository: NeedRepository,
             preferencesRepository: UserPreferencesRepository,
             savedProgressRepository: SavedProgressRepository,
-            notificationRepository: NotificationRepository
+            notificationRepository: NotificationRepository,
+            connectivityObserver: ConnectivityObserver? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -558,7 +590,8 @@ class NeedoraViewModel(
                     needRepository,
                     preferencesRepository,
                     savedProgressRepository,
-                    notificationRepository
+                    notificationRepository,
+                    connectivityObserver
                 ) as T
             }
         }

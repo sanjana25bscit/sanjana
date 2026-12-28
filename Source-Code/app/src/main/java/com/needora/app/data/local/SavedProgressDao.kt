@@ -74,4 +74,13 @@ interface SavedProgressDao {
 
     @Query("DELETE FROM notifications")
     suspend fun clearNotifications()
+
+    @Query("SELECT * FROM cached_requests ORDER BY updatedAt DESC")
+    fun observeCachedRequests(): Flow<List<CachedRequestEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCachedRequest(request: CachedRequestEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCachedRequests(requests: List<CachedRequestEntity>)
 }

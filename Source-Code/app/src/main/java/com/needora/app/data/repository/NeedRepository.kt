@@ -25,6 +25,12 @@ class NeedRepository {
     private val _activities = MutableStateFlow(seedActivities())
     val activities: StateFlow<List<ActivityItem>> = _activities.asStateFlow()
 
+    fun hydrateFromCache(cached: List<NeedItem>) {
+        if (cached.isNotEmpty()) {
+            _needs.value = cached
+        }
+    }
+
     fun syncBookmarks(bookmarkedIds: Set<String>) {
         _needs.update { list ->
             list.map { item -> item.copy(isBookmarked = item.id in bookmarkedIds) }

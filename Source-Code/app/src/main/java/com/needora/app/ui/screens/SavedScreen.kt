@@ -45,6 +45,7 @@ import com.needora.app.data.repository.SavedProgressRepository
 import com.needora.app.ui.components.NeedCard
 import com.needora.app.ui.components.NeedoraEmptyState
 import com.needora.app.ui.components.NeedoraSectionHeader
+import com.needora.app.ui.components.OfflineCapabilityCard
 import com.needora.app.viewmodel.NeedoraUiState
 
 private enum class SavedTabFilter(val label: String) {
@@ -63,6 +64,7 @@ fun SavedScreen(
     onOpenActivity: () -> Unit,
     onOpenQuizResult: () -> Unit,
     onOpenLearning: () -> Unit,
+    onCheckConnectivity: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var activeFilter by rememberSaveable { mutableStateOf(SavedTabFilter.ALL) }
@@ -257,6 +259,16 @@ fun SavedScreen(
                         }
                     }
                 }
+            }
+
+            // Offline-first storage & online feature availability
+            item {
+                OfflineCapabilityCard(
+                    isOnline = uiState.isOnline,
+                    cachedRequestsCount = uiState.cachedRequestsCount.coerceAtLeast(uiState.allNeeds.size),
+                    onCheckConnection = onCheckConnectivity,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
             }
         }
     }

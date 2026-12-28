@@ -2,6 +2,7 @@ package com.needora.app
 
 import com.needora.app.data.local.ActivityLogEntity
 import com.needora.app.data.local.BookmarkedRequestEntity
+import com.needora.app.data.local.CachedRequestEntity
 import com.needora.app.data.local.NotificationEntity
 import com.needora.app.data.local.ProgressEntity
 import com.needora.app.data.local.QuizResultEntity
@@ -149,6 +150,16 @@ class SavedProgressTest {
         }
         override suspend fun clearNotifications() {
             notifications.value = emptyList()
+        }
+
+        private val cachedRequests = MutableStateFlow<List<CachedRequestEntity>>(emptyList())
+        override fun observeCachedRequests(): Flow<List<CachedRequestEntity>> = cachedRequests
+        override suspend fun insertCachedRequest(request: CachedRequestEntity) {
+            cachedRequests.value = listOf(request) +
+                cachedRequests.value.filterNot { it.id == request.id }
+        }
+        override suspend fun insertCachedRequests(requests: List<CachedRequestEntity>) {
+            requests.forEach { insertCachedRequest(it) }
         }
     }
 

@@ -46,7 +46,8 @@ class MainActivity : ComponentActivity() {
             needRepository = app.needRepository,
             preferencesRepository = app.userPreferencesRepository,
             savedProgressRepository = app.savedProgressRepository,
-            notificationRepository = app.notificationRepository
+            notificationRepository = app.notificationRepository,
+            connectivityObserver = app.connectivityObserver
         )
     }
 
@@ -149,7 +150,8 @@ class MainActivity : ComponentActivity() {
                                 onMarkAllNotificationsRead = viewModel::markAllNotificationsRead,
                                 onDismissNotification = viewModel::dismissNotification,
                                 onClearNotifications = viewModel::clearNotifications,
-                                onUpdateProfile = viewModel::updateProfile
+                                onUpdateProfile = viewModel::updateProfile,
+                                onCheckConnectivity = viewModel::refreshConnectivity
                             )
                         }
                     }

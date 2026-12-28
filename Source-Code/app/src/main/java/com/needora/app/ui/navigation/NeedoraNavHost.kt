@@ -1,10 +1,13 @@
 package com.needora.app.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -67,6 +70,7 @@ import com.needora.app.data.model.QuizAttempt
 import com.needora.app.data.model.RequestStatus
 import com.needora.app.data.model.UserProfile
 import com.needora.app.data.repository.AuthMode
+import com.needora.app.ui.components.OfflineStatusBanner
 import com.needora.app.ui.components.StatusConfirmationDialog
 import com.needora.app.ui.screens.ExploreScreen
 import com.needora.app.ui.screens.HomeScreen
@@ -122,7 +126,8 @@ fun NeedoraNavHost(
     onMarkAllNotificationsRead: () -> Unit = {},
     onDismissNotification: (String) -> Unit = {},
     onClearNotifications: () -> Unit = {},
-    onUpdateProfile: (UserProfile) -> Unit = {}
+    onUpdateProfile: (UserProfile) -> Unit = {},
+    onCheckConnectivity: () -> Boolean = { true }
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -538,24 +543,45 @@ fun NeedoraNavHost(
                 }
             }
         ) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = NeedoraDestination.HOME.route,
-                modifier = Modifier.padding(innerPadding),
-                enterTransition = {
-                    fadeIn(tween(240, easing = FastOutSlowInEasing)) +
-                        scaleIn(initialScale = 0.98f, animationSpec = tween(240, easing = FastOutSlowInEasing))
-                },
-                exitTransition = {
-                    fadeOut(tween(180, easing = FastOutSlowInEasing))
-                },
-                popEnterTransition = {
-                    fadeIn(tween(220, easing = FastOutSlowInEasing))
-                },
-                popExitTransition = {
-                    fadeOut(tween(180, easing = FastOutSlowInEasing))
+            Column(modifier = Modifier.padding(innerPadding)) {
+                AnimatedVisibility(
+                    visible = !uiState.isOnline,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    OfflineStatusBanner(
+                        onRetry = {
+                            val online = onCheckConnectivity()
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    if (online) {
+                                        "Back online — local Room database is up to date"
+                                    } else {
+                                        "Still offline — viewing saved Room data"
+                                    }
+                                )
+                            }
+                        }
+                    )
                 }
-            ) {
+                NavHost(
+                    navController = navController,
+                    startDestination = NeedoraDestination.HOME.route,
+                    modifier = Modifier.weight(1f),
+                    enterTransition = {
+                        fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.98f, animationSpec = tween(240, easing = FastOutSlowInEasing))
+                    },
+                    exitTransition = {
+                        fadeOut(tween(180, easing = FastOutSlowInEasing))
+                    },
+                    popEnterTransition = {
+                        fadeIn(tween(220, easing = FastOutSlowInEasing))
+                    },
+                    popExitTransition = {
+                        fadeOut(tween(180, easing = FastOutSlowInEasing))
+                    }
+                ) {
                 composable(NeedoraDestination.HOME.route) {
                     HomeScreen(
                         uiState = uiState,
@@ -709,7 +735,19 @@ fun NeedoraNavHost(
                         onOpenBoard = { navigateTo(NeedoraDestination.BOARD) },
                         onOpenActivity = { navigateTo(NeedoraDestination.ACTIVITY) },
                         onOpenQuizResult = { openQuizResult() },
-                        onOpenLearning = { navigateTo(NeedoraDestination.LEARN) }
+                        onOpenLearning = { navigateTo(NeedoraDestination.LEARN) },
+                        onCheckConnectivity = {
+                            val online = onCheckConnectivity()
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    if (online) {
+                                        "Online — no remote backend connected; local Room data is ready"
+                                    } else {
+                                        "Offline — viewing locally cached Room data"
+                                    }
+                                )
+                            }
+                        }
                     )
                 }
                 composable(QUIZ_RESULT_ROUTE) {
@@ -754,6 +792,7 @@ fun NeedoraNavHost(
                         onOpenTarget = { route -> openNotificationTarget(route) }
                     )
                 }
+            }
             }
         }
     }

@@ -51,3 +51,26 @@ data class NotificationEntity(
     val isRead: Boolean,
     val savedAt: Long
 )
+
+@Entity(tableName = "cached_requests")
+data class CachedRequestEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val description: String,
+    val category: String,
+    val neighborhood: String,
+    val budgetLabel: String,
+    val urgency: String,
+    val isBookmarked: Boolean,
+    val isCompleted: Boolean,
+    val postedBy: String,
+    val isMine: Boolean,
+    val status: String,
+    val priorityReason: String,
+    val submittedDateLabel: String,
+    val statusHistoryEncoded: String,
+    val reviewStatus: String,
+    val reviewedBy: String,
+    val reviewNote: String,
+    val updatedAt: Long
+)
