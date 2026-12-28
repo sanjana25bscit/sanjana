@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.needora.app.data.model.ActivityItem
+import com.needora.app.data.model.ActivityType
+import com.needora.app.data.model.DerivedReminder
+import com.needora.app.data.model.NotificationItem
 import com.needora.app.data.model.QuizAttempt
 import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedItem
@@ -13,8 +16,10 @@ import com.needora.app.data.model.NeedUrgency
 import com.needora.app.data.model.PriorityCriteriaConfig
 import com.needora.app.data.model.RequestStatus
 import com.needora.app.data.model.SavedProgressSummary
+import com.needora.app.data.model.UserProfile
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.data.repository.NeedRepository
+import com.needora.app.data.repository.NotificationRepository
 import com.needora.app.data.repository.SavedProgressRepository
 import com.needora.app.data.repository.SessionInfo
 import com.needora.app.data.repository.UserPreferencesRepository
@@ -40,11 +45,18 @@ data class NeedoraUiState(
     val darkThemeOverride: Boolean? = null,
     val hasCompletedOnboarding: Boolean = false,
     val sessionInfo: SessionInfo = SessionInfo(mode = AuthMode.SIGNED_OUT),
+    val userProfile: UserProfile = UserProfile(),
     val lastQuizAttempt: QuizAttempt? = null,
+    val recentQuizResults: List<QuizAttempt> = emptyList(),
     val savedProgress: SavedProgressSummary = SavedProgressSummary(),
     val checklistProgress: Map<String, String> = emptyMap(),
+    val notifications: List<NotificationItem> = emptyList(),
+    val derivedReminders: List<DerivedReminder> = emptyList(),
     val preferencesLoaded: Boolean = false
 ) {
+    val unreadNotificationsCount: Int
+        get() = notifications.count { !it.isRead }
+
     val filteredNeeds: List<NeedItem>
         get() = allNeeds.filter { item ->
             val matchesCategory = selectedCategory == NeedCategory.ALL ||
@@ -157,7 +169,8 @@ private data class BoardFilterState(
 class NeedoraViewModel(
     private val needRepository: NeedRepository,
     private val preferencesRepository: UserPreferencesRepository,
-    private val savedProgressRepository: SavedProgressRepository
+    private val savedProgressRepository: SavedProgressRepository,
+    private val notificationRepository: NotificationRepository
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
@@ -204,7 +217,9 @@ class NeedoraViewModel(
         savedProgressRepository.observeActivities,
         savedProgressRepository.observeQuizResults,
         savedProgressRepository.observeBookmarkedIds,
-        savedProgressRepository.observeProgress
+        savedProgressRepository.observeProgress,
+        notificationRepository.notifications,
+        preferencesRepository.userProfile
     ) { values ->
         val board = values[5] as BoardFilterState
         @Suppress("UNCHECKED_CAST") val storedActivities = values[11] as List<ActivityItem>
@@ -217,12 +232,19 @@ class NeedoraViewModel(
         val checklistItemsDone = checklistProgress.values.sumOf {
             SavedProgressRepository.decodeChecklist(it).size
         }
-        @Suppress("UNCHECKED_CAST")
+        @Suppress("UNCHECKED_CAST") val currentNeeds = values[0] as List<NeedItem>
+        val currentQuizAttempt = values[10] as QuizAttempt?
+        @Suppress("UNCHECKED_CAST") val currentNotifications = values[15] as List<NotificationItem>
+        val currentProfile = values[16] as UserProfile
+        val pendingForReminder = currentNeeds.count {
+            it.status == RequestStatus.PENDING || it.status == RequestStatus.UNDER_REVIEW
+        }
         NeedoraUiState(
-            allNeeds = values[0] as List<NeedItem>,
+            allNeeds = currentNeeds,
             recentActivities = if (storedActivities.isNotEmpty()) {
                 storedActivities
             } else {
+                @Suppress("UNCHECKED_CAST")
                 values[1] as List<ActivityItem>
             },
             searchQuery = values[2] as String,
@@ -237,7 +259,9 @@ class NeedoraViewModel(
             darkThemeOverride = values[7] as Boolean?,
             hasCompletedOnboarding = values[8] as Boolean,
             sessionInfo = values[9] as SessionInfo,
-            lastQuizAttempt = values[10] as QuizAttempt?,
+            userProfile = currentProfile,
+            lastQuizAttempt = currentQuizAttempt,
+            recentQuizResults = storedQuizResults,
             savedProgress = SavedProgressSummary(
                 activityCount = storedActivities.size,
                 quizResultCount = storedQuizResults.size,
@@ -247,6 +271,13 @@ class NeedoraViewModel(
                 lastQuizPercent = storedQuizResults.firstOrNull()?.result?.percentage
             ),
             checklistProgress = checklistProgress,
+            notifications = currentNotifications,
+            derivedReminders = NotificationRepository.deriveReminders(
+                pendingRequests = pendingForReminder,
+                lastQuizAttempt = currentQuizAttempt,
+                checklistProgress = checklistProgress,
+                bookmarkedCount = storedBookmarks.size
+            ),
             preferencesLoaded = true
         )
     }.stateIn(
@@ -303,7 +334,20 @@ class NeedoraViewModel(
     }
 
     fun toggleComplete(id: String, changedBy: String = "Coordinator") {
+        val before = needRepository.needs.value.firstOrNull { it.id == id }
         needRepository.toggleComplete(id, changedBy)
+        val after = needRepository.needs.value.firstOrNull { it.id == id }
+        if (before != null && after != null && before.status != after.status) {
+            viewModelScope.launch {
+                notificationRepository.recordStatusChange(
+                    requestId = id,
+                    requestTitle = after.title,
+                    previousStatus = before.status,
+                    newStatus = after.status,
+                    actor = changedBy
+                )
+            }
+        }
     }
 
     fun updateRequestStatus(
@@ -312,18 +356,39 @@ class NeedoraViewModel(
         note: String = "",
         changedBy: String = "Coordinator"
     ) {
+        val before = needRepository.needs.value.firstOrNull { it.id == id }
         needRepository.updateStatus(id, status, note, changedBy)
+        val after = needRepository.needs.value.firstOrNull { it.id == id }
+        if (before != null && after != null && before.status != after.status) {
+            viewModelScope.launch {
+                notificationRepository.recordStatusChange(
+                    requestId = id,
+                    requestTitle = after.title,
+                    previousStatus = before.status,
+                    newStatus = after.status,
+                    note = note,
+                    actor = changedBy
+                )
+            }
+        }
     }
 
     fun updatePriorityCriteria(config: PriorityCriteriaConfig) {
         viewModelScope.launch {
             preferencesRepository.setPriorityCriteria(config)
+            notificationRepository.recordCriteriaUpdate(
+                "Weights: urgency ${config.urgencyWeight}, criticality ${config.criticalityWeight}, " +
+                    "actionability ${config.actionabilityWeight}, queue attention ${config.queueAttentionWeight}."
+            )
         }
     }
 
     fun resetPriorityCriteria() {
         viewModelScope.launch {
             preferencesRepository.setPriorityCriteria(PriorityCriteriaConfig.DEFAULT)
+            notificationRepository.recordCriteriaUpdate(
+                "Priority criteria restored to defaults."
+            )
         }
     }
 
@@ -341,6 +406,18 @@ class NeedoraViewModel(
             reviewerName = reviewerName,
             note = note
         )
+        val item = needRepository.needs.value.firstOrNull { it.id == id }
+        if (item != null) {
+            viewModelScope.launch {
+                notificationRepository.recordHumanReview(
+                    requestId = id,
+                    requestTitle = item.title,
+                    finalUrgency = finalUrgency,
+                    reviewer = reviewerName,
+                    note = note
+                )
+            }
+        }
     }
 
     fun addNeed(
@@ -362,6 +439,16 @@ class NeedoraViewModel(
             urgency = urgency,
             requesterName = requesterName
         )
+        val created = needRepository.needs.value.firstOrNull()
+        if (created != null) {
+            viewModelScope.launch {
+                notificationRepository.recordRequestSubmitted(
+                    requestId = created.id,
+                    requestTitle = created.title,
+                    urgency = created.urgency
+                )
+            }
+        }
     }
 
     fun setDarkTheme(enabled: Boolean?) {
@@ -392,21 +479,60 @@ class NeedoraViewModel(
         viewModelScope.launch {
             preferencesRepository.saveQuizAttempt(attempt)
             savedProgressRepository.saveQuizAttempt(attempt)
+            notificationRepository.recordQuizResult(attempt)
         }
     }
 
     fun saveChecklistProgress(topicName: String, checkedItems: Set<String>) {
+        val key = SavedProgressRepository.checklistKey(topicName)
+        val previouslyChecked = SavedProgressRepository.decodeChecklist(
+            uiState.value.checklistProgress[key].orEmpty()
+        ).size
         viewModelScope.launch {
             savedProgressRepository.saveProgress(
-                SavedProgressRepository.checklistKey(topicName),
+                key,
                 SavedProgressRepository.encodeChecklist(checkedItems)
             )
+            if (checkedItems.size == 5 && previouslyChecked < 5) {
+                notificationRepository.recordChecklistMilestone(topicName, checkedItems.size)
+            }
         }
+    }
+
+    fun markNotificationRead(id: String) {
+        viewModelScope.launch { notificationRepository.markRead(id) }
+    }
+
+    fun markAllNotificationsRead() {
+        viewModelScope.launch { notificationRepository.markAllRead() }
+    }
+
+    fun dismissNotification(id: String) {
+        viewModelScope.launch { notificationRepository.dismiss(id) }
+    }
+
+    fun clearNotifications() {
+        viewModelScope.launch { notificationRepository.clearAll() }
     }
 
     fun clearQuizAttempt() {
         viewModelScope.launch {
             preferencesRepository.clearQuizAttempt()
+        }
+    }
+
+    fun updateProfile(profile: UserProfile) {
+        viewModelScope.launch {
+            preferencesRepository.updateProfile(profile)
+            val entry = ActivityItem(
+                id = "profile-${System.currentTimeMillis()}",
+                title = "Updated profile details",
+                subtitle = "${profile.displayName.trim()} • ${profile.role.label}" +
+                    if (profile.neighborhood.isNotBlank()) " • ${profile.neighborhood.trim()}" else "",
+                timeLabel = "Just now",
+                type = ActivityType.UPDATE
+            )
+            savedProgressRepository.saveActivity(entry)
         }
     }
 
@@ -420,14 +546,16 @@ class NeedoraViewModel(
         fun factory(
             needRepository: NeedRepository,
             preferencesRepository: UserPreferencesRepository,
-            savedProgressRepository: SavedProgressRepository
+            savedProgressRepository: SavedProgressRepository,
+            notificationRepository: NotificationRepository
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 return NeedoraViewModel(
                     needRepository,
                     preferencesRepository,
-                    savedProgressRepository
+                    savedProgressRepository,
+                    notificationRepository
                 ) as T
             }
         }

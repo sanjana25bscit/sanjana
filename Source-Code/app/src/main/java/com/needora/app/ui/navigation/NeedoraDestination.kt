@@ -11,11 +11,13 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -44,6 +46,13 @@ enum class NeedoraDestination(
         label = "Activity & Quiz",
         selectedIcon = Icons.Rounded.CheckCircle,
         unselectedIcon = Icons.Outlined.CheckCircle,
+        showInBottomBar = false
+    ),
+    NOTIFICATIONS(
+        route = "notifications",
+        label = "Notification Center",
+        selectedIcon = Icons.Rounded.Notifications,
+        unselectedIcon = Icons.Outlined.Notifications,
         showInBottomBar = false
     )
 }

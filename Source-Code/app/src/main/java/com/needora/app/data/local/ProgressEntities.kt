@@ -39,3 +39,15 @@ data class ProgressEntity(
     val value: String,
     val updatedAt: Long
 )
+
+@Entity(tableName = "notifications")
+data class NotificationEntity(
+    @PrimaryKey val id: String,
+    val category: String,
+    val title: String,
+    val body: String,
+    val createdAt: String,
+    val targetRoute: String?,
+    val isRead: Boolean,
+    val savedAt: Long
+)

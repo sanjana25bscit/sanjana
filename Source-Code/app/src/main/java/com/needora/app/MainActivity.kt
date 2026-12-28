@@ -45,7 +45,8 @@ class MainActivity : ComponentActivity() {
         NeedoraViewModel.factory(
             needRepository = app.needRepository,
             preferencesRepository = app.userPreferencesRepository,
-            savedProgressRepository = app.savedProgressRepository
+            savedProgressRepository = app.savedProgressRepository,
+            notificationRepository = app.notificationRepository
         )
     }
 
@@ -143,7 +144,12 @@ class MainActivity : ComponentActivity() {
                                 lastQuizAttempt = uiState.lastQuizAttempt,
                                 onSaveQuizAttempt = viewModel::saveQuizAttempt,
                                 onClearQuizAttempt = viewModel::clearQuizAttempt,
-                                onSaveChecklist = viewModel::saveChecklistProgress
+                                onSaveChecklist = viewModel::saveChecklistProgress,
+                                onMarkNotificationRead = viewModel::markNotificationRead,
+                                onMarkAllNotificationsRead = viewModel::markAllNotificationsRead,
+                                onDismissNotification = viewModel::dismissNotification,
+                                onClearNotifications = viewModel::clearNotifications,
+                                onUpdateProfile = viewModel::updateProfile
                             )
                         }
                     }

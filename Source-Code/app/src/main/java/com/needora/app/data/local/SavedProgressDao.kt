@@ -56,4 +56,22 @@ interface SavedProgressDao {
 
     @Query("DELETE FROM progress_entries WHERE key = :key")
     suspend fun deleteProgress(key: String)
+
+    @Query("SELECT * FROM notifications ORDER BY savedAt DESC LIMIT 60")
+    fun observeNotifications(): Flow<List<NotificationEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertNotification(notification: NotificationEntity)
+
+    @Query("UPDATE notifications SET isRead = 1 WHERE id = :id")
+    suspend fun markNotificationRead(id: String)
+
+    @Query("UPDATE notifications SET isRead = 1")
+    suspend fun markAllNotificationsRead()
+
+    @Query("DELETE FROM notifications WHERE id = :id")
+    suspend fun deleteNotification(id: String)
+
+    @Query("DELETE FROM notifications")
+    suspend fun clearNotifications()
 }

@@ -10,8 +10,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.needora.app.data.model.ActivityCategory
 import com.needora.app.data.model.ActivityLibrary
+import com.needora.app.data.model.MemberRole
 import com.needora.app.data.model.QuizAttempt
 import com.needora.app.data.model.PriorityCriteriaConfig
+import com.needora.app.data.model.UserProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -39,6 +41,10 @@ class UserPreferencesRepository(private val context: Context) {
         val AUTH_MODE = stringPreferencesKey("auth_mode")
         val SESSION_DISPLAY_NAME = stringPreferencesKey("session_display_name")
         val SESSION_EMAIL = stringPreferencesKey("session_email")
+        val PROFILE_PHONE = stringPreferencesKey("profile_phone")
+        val PROFILE_NEIGHBORHOOD = stringPreferencesKey("profile_neighborhood")
+        val PROFILE_BIO = stringPreferencesKey("profile_bio")
+        val PROFILE_ROLE = stringPreferencesKey("profile_role")
         val WEIGHT_URGENCY = intPreferencesKey("weight_urgency")
         val WEIGHT_CRITICALITY = intPreferencesKey("weight_criticality")
         val WEIGHT_ACTIONABILITY = intPreferencesKey("weight_actionability")
@@ -68,6 +74,25 @@ class UserPreferencesRepository(private val context: Context) {
             mode = mode,
             displayName = prefs[Keys.SESSION_DISPLAY_NAME] ?: "Guest",
             email = prefs[Keys.SESSION_EMAIL] ?: ""
+        )
+    }
+
+    val userProfile: Flow<UserProfile> = context.needoraDataStore.data.map { prefs ->
+        val rawRole = prefs[Keys.PROFILE_ROLE]
+        val role = runCatching {
+            MemberRole.valueOf(rawRole ?: MemberRole.COMMUNITY_MEMBER.name)
+        }.getOrDefault(MemberRole.COMMUNITY_MEMBER)
+        val rawMode = prefs[Keys.AUTH_MODE]
+        val mode = runCatching { AuthMode.valueOf(rawMode ?: AuthMode.SIGNED_OUT.name) }
+            .getOrDefault(AuthMode.SIGNED_OUT)
+        val defaultName = if (mode == AuthMode.DEMO_USER) "Member" else "Needora Guest"
+        UserProfile(
+            displayName = prefs[Keys.SESSION_DISPLAY_NAME]?.takeIf { it.isNotBlank() } ?: defaultName,
+            email = prefs[Keys.SESSION_EMAIL] ?: "",
+            phone = prefs[Keys.PROFILE_PHONE] ?: "",
+            neighborhood = prefs[Keys.PROFILE_NEIGHBORHOOD] ?: "",
+            bio = prefs[Keys.PROFILE_BIO] ?: "",
+            role = role
         )
     }
 
@@ -150,6 +175,33 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.AUTH_MODE] = AuthMode.GUEST.name
             prefs[Keys.SESSION_DISPLAY_NAME] = "Guest"
             prefs.remove(Keys.SESSION_EMAIL)
+        }
+    }
+
+    suspend fun updateProfile(profile: UserProfile) {
+        context.needoraDataStore.edit { prefs ->
+            prefs[Keys.SESSION_DISPLAY_NAME] = profile.displayName.trim().ifBlank { "Member" }
+            if (profile.email.isBlank()) {
+                prefs.remove(Keys.SESSION_EMAIL)
+            } else {
+                prefs[Keys.SESSION_EMAIL] = profile.email.trim()
+            }
+            if (profile.phone.isBlank()) {
+                prefs.remove(Keys.PROFILE_PHONE)
+            } else {
+                prefs[Keys.PROFILE_PHONE] = profile.phone.trim()
+            }
+            if (profile.neighborhood.isBlank()) {
+                prefs.remove(Keys.PROFILE_NEIGHBORHOOD)
+            } else {
+                prefs[Keys.PROFILE_NEIGHBORHOOD] = profile.neighborhood.trim()
+            }
+            if (profile.bio.isBlank()) {
+                prefs.remove(Keys.PROFILE_BIO)
+            } else {
+                prefs[Keys.PROFILE_BIO] = profile.bio.trim()
+            }
+            prefs[Keys.PROFILE_ROLE] = profile.role.name
         }
     }
 

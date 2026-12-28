@@ -14,8 +14,11 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -57,12 +60,14 @@ import com.needora.app.data.model.NeedUrgency
 import com.needora.app.data.model.PriorityCriteriaConfig
 import com.needora.app.data.model.QuizAttempt
 import com.needora.app.data.model.RequestStatus
+import com.needora.app.data.model.UserProfile
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.ui.components.StatusConfirmationDialog
 import com.needora.app.ui.screens.ExploreScreen
 import com.needora.app.ui.screens.HomeScreen
 import com.needora.app.ui.screens.InteractiveActivityScreen
 import com.needora.app.ui.screens.LearningAwarenessScreen
+import com.needora.app.ui.screens.NotificationCenterScreen
 import com.needora.app.ui.screens.PriorityBoardScreen
 import com.needora.app.ui.screens.QuizResultScreen
 import com.needora.app.ui.screens.PriorityCriteriaScreen
@@ -106,7 +111,12 @@ fun NeedoraNavHost(
     lastQuizAttempt: QuizAttempt? = null,
     onSaveQuizAttempt: (QuizAttempt) -> Unit = {},
     onClearQuizAttempt: () -> Unit = {},
-    onSaveChecklist: (String, Set<String>) -> Unit = { _, _ -> }
+    onSaveChecklist: (String, Set<String>) -> Unit = { _, _ -> },
+    onMarkNotificationRead: (String) -> Unit = {},
+    onMarkAllNotificationsRead: () -> Unit = {},
+    onDismissNotification: (String) -> Unit = {},
+    onClearNotifications: () -> Unit = {},
+    onUpdateProfile: (UserProfile) -> Unit = {}
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -165,11 +175,25 @@ fun NeedoraNavHost(
         }
     }
 
+    fun openNotificationTarget(route: String) {
+        when {
+            route == PRIORITY_CRITERIA_ROUTE -> openPriorityCriteria()
+            route == QUIZ_RESULT_ROUTE -> openQuizResult()
+            route.startsWith("request_details/") -> {
+                openRequestDetails(route.removePrefix("request_details/"))
+            }
+            else -> NeedoraDestination.entries.firstOrNull { it.route == route }
+                ?.let { navigateTo(it) }
+        }
+    }
+
     val isSubmitRoute = currentRoute == SUBMIT_REQUEST_ROUTE
     val isDetailsRoute = currentRoute == REQUEST_DETAILS_ROUTE
     val isCriteriaRoute = currentRoute == PRIORITY_CRITERIA_ROUTE
     val isQuizResultRoute = currentRoute == QUIZ_RESULT_ROUTE
-    val isSubScreen = isSubmitRoute || isDetailsRoute || isCriteriaRoute || isQuizResultRoute
+    val isNotificationsRoute = currentRoute == NeedoraDestination.NOTIFICATIONS.route
+    val isSubScreen = isSubmitRoute || isDetailsRoute || isCriteriaRoute ||
+        isQuizResultRoute || isNotificationsRoute
     val detailRequestId = if (isDetailsRoute) {
         backStackEntry?.arguments?.getString("requestId")
     } else {
@@ -221,6 +245,11 @@ fun NeedoraNavHost(
                                         "Activity • Completed"
                                     } else {
                                         "Interactive Activity"
+                                    }
+                                    NeedoraDestination.NOTIFICATIONS -> if (uiState.unreadNotificationsCount > 0) {
+                                        "Notification Center (${uiState.unreadNotificationsCount})"
+                                    } else {
+                                        destination.label
                                     }
                                     else -> destination.label
                                 }
@@ -328,6 +357,24 @@ fun NeedoraNavHost(
                                 }
                             },
                             actions = {
+                                IconButton(
+                                    onClick = { navigateTo(NeedoraDestination.NOTIFICATIONS) }
+                                ) {
+                                    BadgedBox(
+                                        badge = {
+                                            if (uiState.unreadNotificationsCount > 0) {
+                                                Badge {
+                                                    Text("${uiState.unreadNotificationsCount}")
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Notifications,
+                                            contentDescription = "Open notification center"
+                                        )
+                                    }
+                                }
                                 IconButton(onClick = { navigateTo(NeedoraDestination.PROFILE) }) {
                                     Icon(
                                         imageVector = Icons.Rounded.Person,
@@ -393,6 +440,20 @@ fun NeedoraNavHost(
                     QUIZ_RESULT_ROUTE -> {
                         TopAppBar(
                             title = { Text("Activity Result") },
+                            navigationIcon = {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = "Back"
+                                    )
+                                }
+                            }
+                        )
+                    }
+
+                    NeedoraDestination.NOTIFICATIONS.route -> {
+                        TopAppBar(
+                            title = { Text("Notification Center") },
                             navigationIcon = {
                                 IconButton(onClick = { navController.popBackStack() }) {
                                     Icon(
@@ -632,7 +693,28 @@ fun NeedoraNavHost(
                         onSetDarkTheme = onSetDarkTheme,
                         onReplayOnboarding = onReplayOnboarding,
                         onSignOut = onSignOut,
-                        savedProgress = uiState.savedProgress
+                        savedProgress = uiState.savedProgress,
+                        onUpdateProfile = { updated ->
+                            onUpdateProfile(updated)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Profile saved locally")
+                            }
+                        },
+                        onOpenRequests = { navigateTo(NeedoraDestination.REQUESTS) },
+                        onOpenLearning = { navigateTo(NeedoraDestination.LEARN) },
+                        onOpenActivity = { navigateTo(NeedoraDestination.ACTIVITY) },
+                        onOpenQuizResult = { openQuizResult() }
+                    )
+                }
+                composable(NeedoraDestination.NOTIFICATIONS.route) {
+                    NotificationCenterScreen(
+                        notifications = uiState.notifications,
+                        reminders = uiState.derivedReminders,
+                        onMarkRead = onMarkNotificationRead,
+                        onMarkAllRead = onMarkAllNotificationsRead,
+                        onDismiss = onDismissNotification,
+                        onClearAll = onClearNotifications,
+                        onOpenTarget = { route -> openNotificationTarget(route) }
                     )
                 }
             }

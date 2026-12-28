@@ -94,7 +94,7 @@ class InteractiveActivityTest {
     fun activityDestination_isDrawerOnly() {
         assertEquals("activity", NeedoraDestination.ACTIVITY.route)
         assertFalse(NeedoraDestination.ACTIVITY.showInBottomBar)
-        assertEquals(8, NeedoraDestination.entries.size)
+        assertEquals(9, NeedoraDestination.entries.size)
         assertEquals(6, NeedoraDestination.entries.count { it.showInBottomBar })
     }
 }
