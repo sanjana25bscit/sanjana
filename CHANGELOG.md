@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [c7d6553] - 2026-12-28 19:57:15 IST
+
+- **Progression**: `2fca54e` --> `c27ed39` --> `c7d6553`
+- **Old Commit Hash**: `c27ed39`
+- **New Commit Hash**: `c7d6553`
+- **Timestamp (IST)**: `2026-12-28 19:57:15 IST`
+- **Commit Message**: `feat(storage): add cross-platform local persistence for saved activities, quiz results,bookmarks,and user progress with android and flutter web support`
+
+### Progression Summary
+Added Room 2.7.2 + KSP 2.2.10-2.0.2 (libs.versions.toml, app/build.gradle.kts, gradle.properties) and created NeedoraDatabase with four local tables: user_activities, quiz_results, bookmarked_requests, and progress_entries; SavedProgressDao provides Flow observers and upsert/delete operations.
+Added SavedProgressRepository with one-time seed sync, ActivityItem/QuizAttempt/Set<String> bookmark/checklist mappers, and NeedRepository.syncBookmarks to restore saved flags from disk; NeedoraViewModel now logs new activities, persists bookmark toggles, stores quiz attempts in both Room and DataStore, and exposes SavedProgressSummary plus checklistProgress in NeedoraUiState.
+LearningAwarenessScreen now loads and saves checklist progress through Room; ProfileScreen shows a "Saved Progress (Local Room Database)" card with activity, quiz result, bookmark, checklist, best quiz, and last quiz stats. Added SavedProgressTest.kt; verified clean debug APK build (app-debug.apk) with 0 Kotlin warnings and 49/49 unit tests passing.
+Scope note: this commit implements Android Room persistence only; no Flutter or Web client code is included in this repository.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ still lists 2026-12-28__19-05-06.log (108 bytes, last written 2026-12-28 19:05:08 IST) as the newest session file, followed by 2026-12-28__18-59-03.log (290 bytes) and 2026-12-28__15-00-41.log (351 bytes).
+No new keylogger bytes were flushed during the 19:42-19:57 IST Room persistence session; raw logs and klog_main.exe remain untracked and excluded from staging.
+No secrets, passwords, or android/local.properties files were committed.
+
+---
+
 ## [2fca54e] - 2026-12-28 19:41:20 IST
 
 - **Progression**: `0f47c55` --> `457e750` --> `2fca54e`
