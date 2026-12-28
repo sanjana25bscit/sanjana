@@ -386,7 +386,7 @@ private fun UrgencyOptionCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = urgency.label,
+                    text = "${urgency.label} • ${urgency.priorityLabel} Priority",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )

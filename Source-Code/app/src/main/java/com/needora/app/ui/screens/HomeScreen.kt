@@ -25,7 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Bookmark
@@ -443,8 +443,8 @@ private fun QuickActionsRow(
         }
         item {
             QuickActionButton(
-                label = "Explore",
-                icon = Icons.Outlined.Explore,
+                label = "Priority Board",
+                icon = Icons.Outlined.Dashboard,
                 highlighted = false,
                 onClick = onExplore
             )

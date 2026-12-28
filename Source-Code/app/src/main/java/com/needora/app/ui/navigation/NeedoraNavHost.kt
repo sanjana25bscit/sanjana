@@ -43,10 +43,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.needora.app.data.model.NeedCategory
+import com.needora.app.data.model.NeedPriorityFilter
+import com.needora.app.data.model.NeedSortOption
 import com.needora.app.data.model.NeedUrgency
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.ui.screens.ExploreScreen
 import com.needora.app.ui.screens.HomeScreen
+import com.needora.app.ui.screens.PriorityBoardScreen
 import com.needora.app.ui.screens.ProfileScreen
 import com.needora.app.ui.screens.RequestsScreen
 import com.needora.app.ui.screens.SubmitRequestScreen
@@ -62,6 +65,12 @@ fun NeedoraNavHost(
     onSearchQueryChange: (String) -> Unit,
     onSelectCategory: (NeedCategory) -> Unit,
     onToggleUrgentOnly: (Boolean) -> Unit,
+    onBoardSearchQueryChange: (String) -> Unit,
+    onBoardSelectCategory: (NeedCategory) -> Unit,
+    onBoardSelectPriority: (NeedPriorityFilter) -> Unit,
+    onBoardSelectSort: (NeedSortOption) -> Unit,
+    onBoardSetIncludeCompleted: (Boolean) -> Unit,
+    onBoardClearFilters: () -> Unit,
     onToggleBookmark: (String) -> Unit,
     onToggleComplete: (String) -> Unit,
     onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency, String) -> Unit,
@@ -130,10 +139,10 @@ fun NeedoraNavHost(
                     NavigationDrawerItem(
                         label = {
                             Text(
-                                if (destination == NeedoraDestination.HOME) {
-                                    "Dashboard"
-                                } else {
-                                    destination.label
+                                when (destination) {
+                                    NeedoraDestination.HOME -> "Dashboard"
+                                    NeedoraDestination.BOARD -> "Prioritization Board"
+                                    else -> destination.label
                                 }
                             )
                         },
@@ -292,8 +301,22 @@ fun NeedoraNavHost(
                         onToggleUrgentOnly = onToggleUrgentOnly,
                         onToggleBookmark = onToggleBookmark,
                         onQuickPostNeed = { openSubmitRequest() },
-                        onQuickExplore = { navigateTo(NeedoraDestination.EXPLORE) },
+                        onQuickExplore = { navigateTo(NeedoraDestination.BOARD) },
                         onQuickRequests = { navigateTo(NeedoraDestination.REQUESTS) }
+                    )
+                }
+                composable(NeedoraDestination.BOARD.route) {
+                    PriorityBoardScreen(
+                        uiState = uiState,
+                        onSearchQueryChange = onBoardSearchQueryChange,
+                        onSelectCategory = onBoardSelectCategory,
+                        onSelectPriority = onBoardSelectPriority,
+                        onSelectSort = onBoardSelectSort,
+                        onSetIncludeCompleted = onBoardSetIncludeCompleted,
+                        onClearFilters = onBoardClearFilters,
+                        onToggleBookmark = onToggleBookmark,
+                        onToggleComplete = onToggleComplete,
+                        onOpenSubmitScreen = { openSubmitRequest() }
                     )
                 }
                 composable(NeedoraDestination.EXPLORE.route) {

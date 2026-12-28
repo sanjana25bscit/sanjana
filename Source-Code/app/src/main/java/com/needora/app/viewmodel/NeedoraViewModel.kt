@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.needora.app.data.model.ActivityItem
 import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedItem
+import com.needora.app.data.model.NeedPriorityFilter
+import com.needora.app.data.model.NeedSortOption
 import com.needora.app.data.model.NeedUrgency
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.data.repository.NeedRepository
@@ -24,6 +26,11 @@ data class NeedoraUiState(
     val searchQuery: String = "",
     val selectedCategory: NeedCategory = NeedCategory.ALL,
     val urgentOnlyFilter: Boolean = false,
+    val boardSearchQuery: String = "",
+    val boardSelectedCategory: NeedCategory = NeedCategory.ALL,
+    val boardPriorityFilter: NeedPriorityFilter = NeedPriorityFilter.ALL,
+    val boardSortOption: NeedSortOption = NeedSortOption.PRIORITY_HIGH_LOW,
+    val boardIncludeCompleted: Boolean = false,
     val darkThemeOverride: Boolean? = null,
     val hasCompletedOnboarding: Boolean = false,
     val sessionInfo: SessionInfo = SessionInfo(mode = AuthMode.SIGNED_OUT),
@@ -39,8 +46,61 @@ data class NeedoraUiState(
                 item.title.lowercase().contains(q) ||
                 item.description.lowercase().contains(q) ||
                 item.neighborhood.lowercase().contains(q) ||
-                item.category.label.lowercase().contains(q)
+                item.category.label.lowercase().contains(q) ||
+                item.postedBy.lowercase().contains(q) ||
+                item.urgency.priorityLabel.lowercase().contains(q)
             matchesCategory && matchesUrgency && matchesQuery
+        }
+
+    val boardNeeds: List<NeedItem>
+        get() {
+            val q = boardSearchQuery.trim().lowercase()
+            val filtered = allNeeds.filter { item ->
+                val matchesCompletion = boardIncludeCompleted || !item.isCompleted
+                val matchesCategory = boardSelectedCategory == NeedCategory.ALL ||
+                    item.category == boardSelectedCategory
+                val matchesPriority = when (boardPriorityFilter) {
+                    NeedPriorityFilter.ALL -> true
+                    NeedPriorityFilter.HIGH -> item.urgency == NeedUrgency.URGENT
+                    NeedPriorityFilter.MEDIUM -> item.urgency == NeedUrgency.TODAY
+                    NeedPriorityFilter.LOW -> item.urgency == NeedUrgency.FLEXIBLE
+                }
+                val matchesQuery = q.isEmpty() ||
+                    item.title.lowercase().contains(q) ||
+                    item.description.lowercase().contains(q) ||
+                    item.neighborhood.lowercase().contains(q) ||
+                    item.category.label.lowercase().contains(q) ||
+                    item.postedBy.lowercase().contains(q) ||
+                    item.urgency.priorityLabel.lowercase().contains(q)
+                matchesCompletion && matchesCategory && matchesPriority && matchesQuery
+            }
+
+            return when (boardSortOption) {
+                NeedSortOption.PRIORITY_HIGH_LOW -> filtered.sortedWith(
+                    compareBy<NeedItem> { it.isCompleted }
+                        .thenByDescending { it.urgency.priorityRank }
+                        .thenBy { it.title.lowercase() }
+                )
+                NeedSortOption.PRIORITY_LOW_HIGH -> filtered.sortedWith(
+                    compareBy<NeedItem> { it.isCompleted }
+                        .thenBy { it.urgency.priorityRank }
+                        .thenBy { it.title.lowercase() }
+                )
+                NeedSortOption.TITLE_AZ -> filtered.sortedWith(
+                    compareBy<NeedItem> { it.isCompleted }
+                        .thenBy { it.title.lowercase() }
+                )
+                NeedSortOption.CATEGORY_AZ -> filtered.sortedWith(
+                    compareBy<NeedItem> { it.isCompleted }
+                        .thenBy { it.category.label.lowercase() }
+                        .thenByDescending { it.urgency.priorityRank }
+                )
+                NeedSortOption.LOCATION_AZ -> filtered.sortedWith(
+                    compareBy<NeedItem> { it.isCompleted }
+                        .thenBy { it.neighborhood.lowercase() }
+                        .thenByDescending { it.urgency.priorityRank }
+                )
+            }
         }
 
     val openRequestsCount: Int
@@ -48,6 +108,15 @@ data class NeedoraUiState(
 
     val urgentRequestsCount: Int
         get() = allNeeds.count { !it.isCompleted && it.urgency == NeedUrgency.URGENT }
+
+    val highPriorityCount: Int
+        get() = allNeeds.count { !it.isCompleted && it.urgency == NeedUrgency.URGENT }
+
+    val mediumPriorityCount: Int
+        get() = allNeeds.count { !it.isCompleted && it.urgency == NeedUrgency.TODAY }
+
+    val lowPriorityCount: Int
+        get() = allNeeds.count { !it.isCompleted && it.urgency == NeedUrgency.FLEXIBLE }
 
     val bookmarkedCount: Int
         get() = allNeeds.count { it.isBookmarked }
@@ -59,6 +128,14 @@ data class NeedoraUiState(
         get() = allNeeds.filter { it.isMine && it.isCompleted }
 }
 
+private data class BoardFilterState(
+    val searchQuery: String = "",
+    val selectedCategory: NeedCategory = NeedCategory.ALL,
+    val priorityFilter: NeedPriorityFilter = NeedPriorityFilter.ALL,
+    val sortOption: NeedSortOption = NeedSortOption.PRIORITY_HIGH_LOW,
+    val includeCompleted: Boolean = false
+)
+
 class NeedoraViewModel(
     private val needRepository: NeedRepository,
     private val preferencesRepository: UserPreferencesRepository
@@ -67,6 +144,7 @@ class NeedoraViewModel(
     private val searchQuery = MutableStateFlow("")
     private val selectedCategory = MutableStateFlow(NeedCategory.ALL)
     private val urgentOnlyFilter = MutableStateFlow(false)
+    private val boardFilter = MutableStateFlow(BoardFilterState())
 
     val uiState: StateFlow<NeedoraUiState> = combine(
         needRepository.needs,
@@ -74,10 +152,12 @@ class NeedoraViewModel(
         searchQuery,
         selectedCategory,
         urgentOnlyFilter,
+        boardFilter,
         preferencesRepository.darkThemeOverride,
         preferencesRepository.onboardingCompleted,
         preferencesRepository.sessionInfo
     ) { values ->
+        val board = values[5] as BoardFilterState
         @Suppress("UNCHECKED_CAST")
         NeedoraUiState(
             allNeeds = values[0] as List<NeedItem>,
@@ -85,9 +165,14 @@ class NeedoraViewModel(
             searchQuery = values[2] as String,
             selectedCategory = values[3] as NeedCategory,
             urgentOnlyFilter = values[4] as Boolean,
-            darkThemeOverride = values[5] as Boolean?,
-            hasCompletedOnboarding = values[6] as Boolean,
-            sessionInfo = values[7] as SessionInfo,
+            boardSearchQuery = board.searchQuery,
+            boardSelectedCategory = board.selectedCategory,
+            boardPriorityFilter = board.priorityFilter,
+            boardSortOption = board.sortOption,
+            boardIncludeCompleted = board.includeCompleted,
+            darkThemeOverride = values[6] as Boolean?,
+            hasCompletedOnboarding = values[7] as Boolean,
+            sessionInfo = values[8] as SessionInfo,
             preferencesLoaded = true
         )
     }.stateIn(
@@ -109,6 +194,30 @@ class NeedoraViewModel(
 
     fun setUrgentOnly(enabled: Boolean) {
         urgentOnlyFilter.value = enabled
+    }
+
+    fun updateBoardSearchQuery(query: String) {
+        boardFilter.value = boardFilter.value.copy(searchQuery = query)
+    }
+
+    fun selectBoardCategory(category: NeedCategory) {
+        boardFilter.value = boardFilter.value.copy(selectedCategory = category)
+    }
+
+    fun selectBoardPriority(priority: NeedPriorityFilter) {
+        boardFilter.value = boardFilter.value.copy(priorityFilter = priority)
+    }
+
+    fun selectBoardSort(sortOption: NeedSortOption) {
+        boardFilter.value = boardFilter.value.copy(sortOption = sortOption)
+    }
+
+    fun setBoardIncludeCompleted(include: Boolean) {
+        boardFilter.value = boardFilter.value.copy(includeCompleted = include)
+    }
+
+    fun clearBoardFilters() {
+        boardFilter.value = BoardFilterState()
     }
 
     fun toggleBookmark(id: String) {

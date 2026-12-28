@@ -26,11 +26,30 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.needora.app.data.model.NeedItem
 import com.needora.app.data.model.NeedUrgency
+
+@Composable
+fun priorityColors(urgency: NeedUrgency): Pair<Color, Color> = when (urgency) {
+    NeedUrgency.URGENT ->
+        MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+    NeedUrgency.TODAY ->
+        MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+    NeedUrgency.FLEXIBLE ->
+        MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+@Composable
+fun priorityAccentColor(urgency: NeedUrgency): Color = when (urgency) {
+    NeedUrgency.URGENT -> MaterialTheme.colorScheme.secondary
+    NeedUrgency.TODAY -> MaterialTheme.colorScheme.primary
+    NeedUrgency.FLEXIBLE -> MaterialTheme.colorScheme.onSurfaceVariant
+}
 
 @Composable
 fun NeedCard(
@@ -40,11 +59,15 @@ fun NeedCard(
     showCompleteAction: Boolean = false,
     onToggleComplete: ((String) -> Unit)? = null
 ) {
+    val (priorityBg, priorityFg) = priorityColors(item.urgency)
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
+                alpha = if (item.isCompleted) 0.32f else 0.55f
+            )
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -59,16 +82,15 @@ fun NeedCard(
                 ) {
                     BadgePill(
                         text = item.category.label,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                    if (item.urgency == NeedUrgency.URGENT) {
-                        BadgePill(
-                            text = item.urgency.label,
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
+                    BadgePill(
+                        text = "${item.urgency.priorityLabel} Priority",
+                        containerColor = priorityBg,
+                        contentColor = priorityFg,
+                        bold = item.urgency == NeedUrgency.URGENT
+                    )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (showCompleteAction && onToggleComplete != null) {
@@ -119,6 +141,12 @@ fun NeedCard(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleMedium,
+                textDecoration = if (item.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                color = if (item.isCompleted) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -169,8 +197,9 @@ fun NeedCard(
 @Composable
 private fun BadgePill(
     text: String,
-    containerColor: androidx.compose.ui.graphics.Color,
-    contentColor: androidx.compose.ui.graphics.Color
+    containerColor: Color,
+    contentColor: Color,
+    bold: Boolean = false
 ) {
     Surface(
         shape = RoundedCornerShape(999.dp),
@@ -180,6 +209,7 @@ private fun BadgePill(
             text = text,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Medium,
             color = contentColor
         )
     }
