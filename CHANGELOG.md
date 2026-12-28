@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [d078dc8] - 2026-12-28 22:00:17 IST
+
+- **Progression**: `316f8a0` --> `df112ee` --> `d078dc8`
+- **Old Commit Hash**: `df112ee`
+- **New Commit Hash**: `d078dc8`
+- **Timestamp (IST)**: `2026-12-28 22:00:17 IST`
+- **Commit Message**: `feat(integration): connect all screens, actions, and local persistence without demo stubs`
+
+### Progression Summary
+Replaced AuthMode.DEMO_USER, signInDemo, setDemoSession, and "(Demo)" / "UI preview only" labels with AuthMode.LOCAL_MEMBER, signInLocal, setLocalMemberSession, and clean Sign In / Create Account / Sign Out flows (retaining backward-compatible mapping for previously stored DEMO_USER values and an honest local-device storage disclosure with no remote auth server connected).
+Fixed the no-op category AssistChip in NotificationCenterScreen.kt so tapping a chip filters notifications to that category, and pointed the bookmarked-requests reminder in NotificationRepository.kt directly to the Saved screen.
+Connected all four Dashboard summary cards in HomeScreen.kt (Open Needs -> Board, Urgent -> High-priority Board, My Active -> Requests, Saved -> Saved) and synced the greeting, drawer header, reviewer defaults, and request defaults to the live editable UserProfile; logged local sign-in events to Room activity history.
+Added AppIntegrationTest.kt; verified clean debug APK build (app-debug.apk, 22.69 MB) with 0 Kotlin warnings and 68/68 unit tests passing across 17 test suites.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__21-21-32.log (2,657 bytes, last written 2026-12-28 21:59:57 IST) covering the 21:21-21:59 IST session window, plus the newly rolled 2026-12-28__22-00-07.log (0 bytes).
+Earlier logs 2026-12-28__20-00-49.log (212 bytes) and 2026-12-28__19-05-06.log (1,402 bytes) remain locally.
+Raw keylogger binaries (klog_main.exe) and session .log files remain untracked and excluded from staging.
+No secrets, passwords, or android/local.properties files were committed.
+
+---
+
 ## [316f8a0] - 2026-12-28 21:56:46 IST
 
 - **Progression**: `4ecaee8` --> `94852f2` --> `316f8a0`
