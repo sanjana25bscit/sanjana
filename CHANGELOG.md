@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [87fd18c] - 2026-12-28 12:37:37 IST
+
+- **Progression**: `2e558a8` --> `77d5558` --> `87fd18c`
+- **Old Commit Hash**: `77d5558`
+- **New Commit Hash**: `87fd18c`
+- **Timestamp (IST)**: `2026-12-28 12:37:37 IST`
+- **Commit Message**: `feat(requests): add relief request submission screen with validation`
+
+### Progression Summary
+Added SubmitRequestScreen.kt featuring requester name, location, optional short title and budget, category chips, multiline description (with 0/300 counter), selectable urgency option cards with guidance (Urgent, Today, Flexible), Submit Request, and Reset buttons.
+Added RequestValidation.kt enforcing required requester name (2+ chars), location (3+ chars), valid non-ALL category, and description (10-300 chars).
+Wired the dedicated submit_request route in NeedoraNavHost.kt with TopAppBar back navigation, snackbar confirmation, Dashboard Post Need quick action, drawer link, and Requests FAB, while persisting requester name in NeedRepository and NeedoraViewModel.
+Added RequestValidationTest.kt; verified clean debug APK build (app-debug.apk) with 0 warnings and 14/14 unit tests passing.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__10-46-05.log (146 bytes), 2026-12-28__11-06-55.log (1,176 bytes), and 2026-12-28__12-00-14.log (0 bytes).
+No new keylogger bytes were written during the 12:34 IST submission screen session; all non-empty logs precede this commit.
+Raw keylogger binaries and session logs remain excluded from staging and untracked locally.
+No secrets, passwords, or local.properties files were committed.
+
+---
+
 ## [2e558a8] - 2026-12-28 12:32:38 IST
 
 - **Progression**: `093ff54` --> `4192537` --> `2e558a8`
