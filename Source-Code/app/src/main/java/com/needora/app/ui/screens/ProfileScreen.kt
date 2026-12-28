@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -22,17 +24,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.needora.app.BuildConfig
+import com.needora.app.data.repository.AuthMode
 import com.needora.app.viewmodel.NeedoraUiState
 
 @Composable
 fun ProfileScreen(
     uiState: NeedoraUiState,
     onSetDarkTheme: (Boolean?) -> Unit,
-    onReplayOnboarding: () -> Unit = {}
+    onReplayOnboarding: () -> Unit = {},
+    onSignOut: () -> Unit = {}
 ) {
+    val session = uiState.sessionInfo
+    val sessionSubtitle = when (session.mode) {
+        AuthMode.GUEST -> "Browsing in Guest mode (demo preview — no account signed in)."
+        AuthMode.DEMO_USER -> {
+            val emailPart = session.email.ifBlank { "no backend auth connected" }
+            "UI preview session ($emailPart). Not backed by a real auth server."
+        }
+        AuthMode.SIGNED_OUT -> "Signed out"
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -50,12 +64,16 @@ fun ProfileScreen(
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
-                    text = "Needora Member",
+                    text = if (session.mode == AuthMode.DEMO_USER) {
+                        session.displayName
+                    } else {
+                        "Needora Guest"
+                    },
                     style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Manage your preferences and track your local requests.",
+                    text = sessionSubtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -133,6 +151,19 @@ fun ProfileScreen(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("Replay Onboarding Tour")
+                }
+                OutlinedButton(
+                    onClick = onSignOut,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        if (session.mode == AuthMode.GUEST) {
+                            "Sign In / Register"
+                        } else {
+                            "Sign Out (Demo)"
+                        }
+                    )
                 }
             }
         }

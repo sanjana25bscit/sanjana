@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedItem
 import com.needora.app.data.model.NeedUrgency
+import com.needora.app.data.repository.AuthMode
 import com.needora.app.data.repository.NeedRepository
+import com.needora.app.data.repository.SessionInfo
 import com.needora.app.data.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +23,7 @@ data class NeedoraUiState(
     val selectedCategory: NeedCategory = NeedCategory.ALL,
     val darkThemeOverride: Boolean? = null,
     val hasCompletedOnboarding: Boolean = false,
+    val sessionInfo: SessionInfo = SessionInfo(mode = AuthMode.SIGNED_OUT),
     val preferencesLoaded: Boolean = false
 ) {
     val filteredNeeds: List<NeedItem>
@@ -59,14 +62,17 @@ class NeedoraViewModel(
         searchQuery,
         selectedCategory,
         preferencesRepository.darkThemeOverride,
-        preferencesRepository.onboardingCompleted
-    ) { needs, query, category, darkOverride, onboardingDone ->
+        preferencesRepository.onboardingCompleted,
+        preferencesRepository.sessionInfo
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
         NeedoraUiState(
-            allNeeds = needs,
-            searchQuery = query,
-            selectedCategory = category,
-            darkThemeOverride = darkOverride,
-            hasCompletedOnboarding = onboardingDone,
+            allNeeds = values[0] as List<NeedItem>,
+            searchQuery = values[1] as String,
+            selectedCategory = values[2] as NeedCategory,
+            darkThemeOverride = values[3] as Boolean?,
+            hasCompletedOnboarding = values[4] as Boolean,
+            sessionInfo = values[5] as SessionInfo,
             preferencesLoaded = true
         )
     }.stateIn(
@@ -119,6 +125,24 @@ class NeedoraViewModel(
     fun setOnboardingCompleted(completed: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setOnboardingCompleted(completed)
+        }
+    }
+
+    fun signInDemo(displayName: String, email: String) {
+        viewModelScope.launch {
+            preferencesRepository.setDemoSession(displayName, email)
+        }
+    }
+
+    fun continueAsGuest() {
+        viewModelScope.launch {
+            preferencesRepository.setGuestSession()
+        }
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            preferencesRepository.signOut()
         }
     }
 

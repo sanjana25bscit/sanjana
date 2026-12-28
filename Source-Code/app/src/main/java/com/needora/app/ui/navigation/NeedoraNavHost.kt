@@ -31,7 +31,8 @@ fun NeedoraNavHost(
     onToggleComplete: (String) -> Unit,
     onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency) -> Unit,
     onSetDarkTheme: (Boolean?) -> Unit,
-    onReplayOnboarding: () -> Unit = {}
+    onReplayOnboarding: () -> Unit = {},
+    onSignOut: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -106,7 +107,8 @@ fun NeedoraNavHost(
                 ProfileScreen(
                     uiState = uiState,
                     onSetDarkTheme = onSetDarkTheme,
-                    onReplayOnboarding = onReplayOnboarding
+                    onReplayOnboarding = onReplayOnboarding,
+                    onSignOut = onSignOut
                 )
             }
         }

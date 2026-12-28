@@ -23,7 +23,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.needora.app.data.repository.AuthMode
 import com.needora.app.ui.navigation.NeedoraNavHost
+import com.needora.app.ui.screens.AuthScreen
 import com.needora.app.ui.screens.OnboardingScreen
 import com.needora.app.ui.screens.SplashScreen
 import com.needora.app.ui.theme.NeedoraTheme
@@ -32,6 +34,7 @@ import com.needora.app.viewmodel.NeedoraViewModel
 private enum class LaunchDestination {
     SPLASH,
     ONBOARDING,
+    AUTH,
     MAIN
 }
 
@@ -61,6 +64,7 @@ class MainActivity : ComponentActivity() {
             val destination = when {
                 showSplash || !uiState.preferencesLoaded -> LaunchDestination.SPLASH
                 !uiState.hasCompletedOnboarding -> LaunchDestination.ONBOARDING
+                uiState.sessionInfo.mode == AuthMode.SIGNED_OUT -> LaunchDestination.AUTH
                 else -> LaunchDestination.MAIN
             }
 
@@ -106,6 +110,13 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
+                        LaunchDestination.AUTH -> {
+                            AuthScreen(
+                                onDemoSignIn = viewModel::signInDemo,
+                                onContinueAsGuest = viewModel::continueAsGuest
+                            )
+                        }
+
                         LaunchDestination.MAIN -> {
                             NeedoraNavHost(
                                 uiState = uiState,
@@ -115,7 +126,8 @@ class MainActivity : ComponentActivity() {
                                 onToggleComplete = viewModel::toggleComplete,
                                 onAddNeed = viewModel::addNeed,
                                 onSetDarkTheme = viewModel::setDarkTheme,
-                                onReplayOnboarding = { viewModel.setOnboardingCompleted(false) }
+                                onReplayOnboarding = { viewModel.setOnboardingCompleted(false) },
+                                onSignOut = viewModel::signOut
                             )
                         }
                     }
