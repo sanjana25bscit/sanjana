@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [accbf90] - 2026-12-28 19:24:30 IST
+
+- **Progression**: `44c4215` --> `b830bed` --> `accbf90`
+- **Old Commit Hash**: `b830bed`
+- **New Commit Hash**: `accbf90`
+- **Timestamp (IST)**: `2026-12-28 19:24:30 IST`
+- **Commit Message**: `feat(learning): add learning and awareness guides`
+
+### Progression Summary
+Added AwarenessContent.kt with simple-language lessons and checklists for Disaster Preparedness, Relief Request Procedures, Safety Information, and Responsible Actions, plus quick safety tips and an emergency 112 guidance note.
+Built LearningAwarenessScreen.kt with topic filter chips, expandable lesson sections, interactive checklists with progress, quick safety tips, emergency help card, and a direct link to post a relief request.
+Added a Learning & Safety drawer destination (LEARN, excluded from the bottom bar), wired a top app bar, Home quick action, and Explore banner; added AwarenessContentTest.kt and verified clean debug APK build (app-debug.apk) with 0 Kotlin warnings and 36/36 unit tests passing.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ still lists 2026-12-28__19-05-06.log (108 bytes, last written 2026-12-28 19:05:08 IST) as the newest session file, followed by 2026-12-28__18-59-03.log (290 bytes) and 2026-12-28__15-00-41.log (351 bytes).
+No new keylogger bytes were flushed to the newest log during the 19:13-19:24 IST learning session; all raw logs and klog_main.exe remain untracked and excluded from staging.
+No secrets, passwords, or android/local.properties files were committed.
+
+---
+
 ## [f086043] - 2026-12-28 19:06:53 IST
 
 - **Progression**: `c315a14` --> `44c4215` --> `f086043`
