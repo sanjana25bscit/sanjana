@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer soft halo ring -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.12"
+        android:pathData="M54,18a36,36 0 1,0 0,72a36,36 0 1,0 0,-72z" />
+    <!-- Protective shield silhouette -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.22"
+        android:pathData="M54,24L77,32.5V51.5C77,67 66.8,78 54,83C41.2,78 31,67 31,51.5V32.5L54,24Z" />
+    <!-- Helping-hands supportive arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M36,61C39.2,70 46,75.5 54,77.5C62,75.5 68.8,70 72,61"
+        android:strokeWidth="3.2"
+        android:strokeColor="#F4A261"
+        android:strokeLineCap="round" />
+    <!-- Clean Needora 'N' mark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40.5,64V40H47.5L60.5,57V40H67.5V64H60.5L47.5,47V64H40.5Z" />
+    <!-- Warm beacon dot -->
+    <path
+        android:fillColor="#F4A261"
+        android:pathData="M68,29.5a4,4 0 1,0 0,8a4,4 0 1,0 0,-8z" />
+</vector>

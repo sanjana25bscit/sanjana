@@ -1,0 +1,102 @@
+package com.needora.app
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.needora.app.ui.navigation.NeedoraNavHost
+import com.needora.app.ui.screens.SplashScreen
+import com.needora.app.ui.theme.NeedoraTheme
+import com.needora.app.viewmodel.NeedoraViewModel
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: NeedoraViewModel by viewModels {
+        val app = application as NeedoraApp
+        NeedoraViewModel.factory(
+            needRepository = app.needRepository,
+            preferencesRepository = app.userPreferencesRepository
+        )
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
+
+        setContent {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val darkTheme = uiState.darkThemeOverride ?: isSystemInDarkTheme()
+            var showSplash by rememberSaveable { mutableStateOf(true) }
+
+            LaunchedEffect(showSplash, darkTheme) {
+                val barStyle = if (showSplash || darkTheme) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle
+                )
+            }
+
+            NeedoraTheme(darkTheme = darkTheme) {
+                AnimatedContent(
+                    targetState = showSplash,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(420, easing = FastOutSlowInEasing)) +
+                            scaleIn(
+                                initialScale = 0.96f,
+                                animationSpec = tween(420, easing = FastOutSlowInEasing)
+                            ))
+                            .togetherWith(
+                                fadeOut(animationSpec = tween(360, easing = FastOutSlowInEasing)) +
+                                    scaleOut(
+                                        targetScale = 1.04f,
+                                        animationSpec = tween(360, easing = FastOutSlowInEasing)
+                                    )
+                            )
+                    },
+                    label = "launchTransition"
+                ) { isShowingSplash ->
+                    if (isShowingSplash) {
+                        SplashScreen(onFinished = { showSplash = false })
+                    } else {
+                        NeedoraNavHost(
+                            uiState = uiState,
+                            onSearchQueryChange = viewModel::updateSearchQuery,
+                            onSelectCategory = viewModel::selectCategory,
+                            onToggleBookmark = viewModel::toggleBookmark,
+                            onToggleComplete = viewModel::toggleComplete,
+                            onAddNeed = viewModel::addNeed,
+                            onSetDarkTheme = viewModel::setDarkTheme
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
