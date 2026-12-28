@@ -125,7 +125,8 @@ class NeedoraViewModel(
         category: NeedCategory,
         neighborhood: String,
         budgetLabel: String,
-        urgency: NeedUrgency
+        urgency: NeedUrgency,
+        requesterName: String = "You"
     ) {
         if (title.isBlank()) return
         needRepository.addNeed(
@@ -134,7 +135,8 @@ class NeedoraViewModel(
             category = category,
             neighborhood = neighborhood,
             budgetLabel = budgetLabel,
-            urgency = urgency
+            urgency = urgency,
+            requesterName = requesterName
         )
     }
 

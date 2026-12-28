@@ -50,7 +50,8 @@ fun RequestsScreen(
     onToggleBookmark: (String) -> Unit,
     onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency) -> Unit,
     openCreateSheetInitially: Boolean = false,
-    onCreateSheetConsumed: () -> Unit = {}
+    onCreateSheetConsumed: () -> Unit = {},
+    onOpenSubmitScreen: (() -> Unit)? = null
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showCreateSheet by remember { mutableStateOf(false) }
@@ -121,7 +122,13 @@ fun RequestsScreen(
         }
 
         FloatingActionButton(
-            onClick = { showCreateSheet = true },
+            onClick = {
+                if (onOpenSubmitScreen != null) {
+                    onOpenSubmitScreen()
+                } else {
+                    showCreateSheet = true
+                }
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)

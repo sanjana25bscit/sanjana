@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Replay
@@ -23,15 +25,15 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,8 +49,11 @@ import com.needora.app.ui.screens.ExploreScreen
 import com.needora.app.ui.screens.HomeScreen
 import com.needora.app.ui.screens.ProfileScreen
 import com.needora.app.ui.screens.RequestsScreen
+import com.needora.app.ui.screens.SubmitRequestScreen
 import com.needora.app.viewmodel.NeedoraUiState
 import kotlinx.coroutines.launch
+
+private const val SUBMIT_REQUEST_ROUTE = "submit_request"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,7 +64,7 @@ fun NeedoraNavHost(
     onToggleUrgentOnly: (Boolean) -> Unit,
     onToggleBookmark: (String) -> Unit,
     onToggleComplete: (String) -> Unit,
-    onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency) -> Unit,
+    onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency, String) -> Unit,
     onSetDarkTheme: (Boolean?) -> Unit,
     onReplayOnboarding: () -> Unit = {},
     onSignOut: () -> Unit = {}
@@ -68,8 +73,8 @@ fun NeedoraNavHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: NeedoraDestination.HOME.route
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var openCreateRequestOnEntry by remember { mutableStateOf(false) }
 
     fun navigateTo(destination: NeedoraDestination) {
         navController.navigate(destination.route) {
@@ -81,8 +86,17 @@ fun NeedoraNavHost(
         }
     }
 
+    fun openSubmitRequest() {
+        navController.navigate(SUBMIT_REQUEST_ROUTE) {
+            launchSingleTop = true
+        }
+    }
+
+    val isSubmitRoute = currentRoute == SUBMIT_REQUEST_ROUTE
+
     ModalNavigationDrawer(
         drawerState = drawerState,
+        gesturesEnabled = !isSubmitRoute,
         drawerContent = {
             ModalDrawerSheet {
                 Column(
@@ -142,6 +156,17 @@ fun NeedoraNavHost(
                     )
                 }
 
+                NavigationDrawerItem(
+                    label = { Text("Submit Relief Request") },
+                    selected = isSubmitRoute,
+                    icon = { Icon(Icons.Rounded.AddCircleOutline, contentDescription = null) },
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        openSubmitRequest()
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                )
+
                 Spacer(modifier = Modifier.height(8.dp))
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(8.dp))
@@ -183,54 +208,73 @@ fun NeedoraNavHost(
         }
     ) {
         Scaffold(
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
-                if (currentRoute == NeedoraDestination.HOME.route) {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                text = "Needora",
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        },
-                        navigationIcon = {
-                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Menu,
-                                    contentDescription = "Open navigation menu"
+                when (currentRoute) {
+                    NeedoraDestination.HOME.route -> {
+                        TopAppBar(
+                            title = {
+                                Text(
+                                    text = "Needora",
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
                                 )
+                            },
+                            navigationIcon = {
+                                IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Menu,
+                                        contentDescription = "Open navigation menu"
+                                    )
+                                }
+                            },
+                            actions = {
+                                IconButton(onClick = { navigateTo(NeedoraDestination.PROFILE) }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Person,
+                                        contentDescription = "Open profile"
+                                    )
+                                }
                             }
-                        },
-                        actions = {
-                            IconButton(onClick = { navigateTo(NeedoraDestination.PROFILE) }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Person,
-                                    contentDescription = "Open profile"
-                                )
+                        )
+                    }
+
+                    SUBMIT_REQUEST_ROUTE -> {
+                        TopAppBar(
+                            title = { Text("Submit Relief Request") },
+                            navigationIcon = {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = "Back"
+                                    )
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             },
             bottomBar = {
-                NavigationBar {
-                    NeedoraDestination.entries.forEach { destination ->
-                        val selected = currentRoute == destination.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { navigateTo(destination) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) {
-                                        destination.selectedIcon
-                                    } else {
-                                        destination.unselectedIcon
-                                    },
-                                    contentDescription = destination.label
-                                )
-                            },
-                            label = { Text(destination.label) }
-                        )
+                if (!isSubmitRoute) {
+                    NavigationBar {
+                        NeedoraDestination.entries.forEach { destination ->
+                            val selected = currentRoute == destination.route
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { navigateTo(destination) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) {
+                                            destination.selectedIcon
+                                        } else {
+                                            destination.unselectedIcon
+                                        },
+                                        contentDescription = destination.label
+                                    )
+                                },
+                                label = { Text(destination.label) }
+                            )
+                        }
                     }
                 }
             }
@@ -247,10 +291,7 @@ fun NeedoraNavHost(
                         onSelectCategory = onSelectCategory,
                         onToggleUrgentOnly = onToggleUrgentOnly,
                         onToggleBookmark = onToggleBookmark,
-                        onQuickPostNeed = {
-                            openCreateRequestOnEntry = true
-                            navigateTo(NeedoraDestination.REQUESTS)
-                        },
+                        onQuickPostNeed = { openSubmitRequest() },
                         onQuickExplore = { navigateTo(NeedoraDestination.EXPLORE) },
                         onQuickRequests = { navigateTo(NeedoraDestination.REQUESTS) }
                     )
@@ -271,9 +312,27 @@ fun NeedoraNavHost(
                         completedNeeds = uiState.completedMyNeeds,
                         onToggleComplete = onToggleComplete,
                         onToggleBookmark = onToggleBookmark,
-                        onAddNeed = onAddNeed,
-                        openCreateSheetInitially = openCreateRequestOnEntry,
-                        onCreateSheetConsumed = { openCreateRequestOnEntry = false }
+                        onAddNeed = { title, desc, cat, area, budget, urgency ->
+                            onAddNeed(title, desc, cat, area, budget, urgency, "You")
+                        },
+                        onOpenSubmitScreen = { openSubmitRequest() }
+                    )
+                }
+                composable(SUBMIT_REQUEST_ROUTE) {
+                    val defaultRequester = if (uiState.sessionInfo.mode == AuthMode.DEMO_USER) {
+                        uiState.sessionInfo.displayName
+                    } else {
+                        ""
+                    }
+                    SubmitRequestScreen(
+                        initialRequesterName = defaultRequester,
+                        onSubmitRequest = { requesterName, title, desc, cat, location, budget, urgency ->
+                            onAddNeed(title, desc, cat, location, budget, urgency, requesterName)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Relief request submitted")
+                            }
+                            navigateTo(NeedoraDestination.REQUESTS)
+                        }
                     )
                 }
                 composable(NeedoraDestination.PROFILE.route) {

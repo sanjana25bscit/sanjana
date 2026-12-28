@@ -71,25 +71,27 @@ class NeedRepository {
         category: NeedCategory,
         neighborhood: String,
         budgetLabel: String,
-        urgency: NeedUrgency
+        urgency: NeedUrgency,
+        requesterName: String = "You"
     ) {
         val cleanTitle = title.trim()
         val resolvedCategory = if (category == NeedCategory.ALL) NeedCategory.ERRANDS else category
+        val cleanRequester = requesterName.trim().ifBlank { "You" }
         val newItem = NeedItem(
             id = UUID.randomUUID().toString(),
             title = cleanTitle,
             description = description.trim(),
             category = resolvedCategory,
             neighborhood = neighborhood.trim().ifBlank { "Nearby" },
-            budgetLabel = budgetLabel.trim().ifBlank { "Negotiable" },
+            budgetLabel = budgetLabel.trim().ifBlank { "Volunteer" },
             urgency = urgency,
-            postedBy = "You",
+            postedBy = cleanRequester,
             isMine = true
         )
         _needs.update { list -> listOf(newItem) + list }
         prependActivity(
             title = if (urgency == NeedUrgency.URGENT) "Posted urgent request" else "Posted new request",
-            subtitle = "$cleanTitle • ${newItem.neighborhood}",
+            subtitle = "$cleanTitle • ${newItem.neighborhood} ($cleanRequester)",
             type = if (urgency == NeedUrgency.URGENT) ActivityType.URGENT else ActivityType.POSTED
         )
     }
