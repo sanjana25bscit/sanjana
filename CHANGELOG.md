@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [667b854] - 2026-12-28 13:00:03 IST
+
+- **Progression**: `8b71b57` --> `a175578` --> `667b854`
+- **Old Commit Hash**: `a175578`
+- **New Commit Hash**: `667b854`
+- **Timestamp (IST)**: `2026-12-28 13:00:03 IST`
+- **Commit Message**: `feat(details): add request details screen with priority reason and history`
+
+### Progression Summary
+Added RequestDetailsScreen.kt showing complete request metadata (ID, category, High/Medium/Low priority, status badge, full description, requester, location, support/budget, and submitted date), a highlighted Priority Reason card, interactive status controls (Open / Active / Completed), and a vertical Status History timeline.
+Extended NeedItem.kt with RequestStatus and StatusHistoryEntry, and updated NeedRepository.kt so seeded and newly submitted requests record timestamps, priority reasons, and live status history updates (with toggleComplete delegating to updateStatus).
+Added onClick support to NeedCard.kt and wired request_details/{requestId} navigation across HomeScreen, PriorityBoardScreen, RequestsScreen, NeedoraNavHost (with TopAppBar back + bookmark actions), NeedoraViewModel, and MainActivity.
+Added RequestDetailsTest.kt; verified clean debug APK build (app-debug.apk) with 0 warnings and 21/21 unit tests passing.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__12-00-14.log (3,043 bytes, last written 2026-12-28 12:59:59 IST) covering the 12:00-13:00 IST session window, plus the newly rolled 2026-12-28__13-00-00.log (0 bytes).
+Earlier logs 2026-12-28__10-46-05.log (146 bytes) and 2026-12-28__11-06-55.log (1,176 bytes) also remain locally.
+Raw keylogger binaries and session logs were intentionally excluded from staging and remain untracked.
+No secrets, passwords, or local.properties files were committed.
+
+---
+
 ## [8b71b57] - 2026-12-28 12:55:28 IST
 
 - **Progression**: `87fd18c` --> `d3c11fd` --> `8b71b57`
