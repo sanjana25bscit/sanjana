@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [221bff4] - 2026-12-28 21:35:16 IST
+
+- **Progression**: `47eaca7` --> `13ebe17` --> `221bff4`
+- **Old Commit Hash**: `13ebe17`
+- **New Commit Hash**: `221bff4`
+- **Timestamp (IST)**: `2026-12-28 21:35:16 IST`
+- **Commit Message**: `feat(navigation): add 5-tab bottom bar with Home, Requests, Activities, Saved, and Profile`
+
+### Progression Summary
+Updated NeedoraDestination.kt so the bottom navigation bar contains exactly five primary tabs in order: Home, Requests, Activities, Saved, and Profile, while keeping Board, Explore, Manage, Learning & Safety, and Notification Center accessible from the navigation drawer and in-app quick actions.
+Created SavedScreen.kt with a summary card, filter chips (All, Requests, Quizzes, Checklists), bookmarked request cards (with tap-to-open details and unbookmarking), saved Room quiz results, and saved learning checklist progress bars with direct empty-state actions.
+Added bookmarkedNeeds to NeedoraUiState and wired SavedScreen plus the top app bar menu on Saved and Activities in NeedoraNavHost.kt so navigation stays consistent across all screens.
+Added BottomNavigationTest.kt and updated AwarenessContentTest.kt and InteractiveActivityTest.kt; verified clean debug APK build (app-debug.apk, 22.72 MB) with 0 Kotlin warnings and 58/58 unit tests passing.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__21-21-32.log (0 bytes, opened 2026-12-28 21:21:32 IST) for the current session, preceded by 2026-12-28__20-00-49.log (212 bytes, last written 20:15:04 IST) and 2026-12-28__19-05-06.log (1,402 bytes, last written 19:59:44 IST).
+No new keylogger bytes were flushed to 2026-12-28__21-21-32.log during the 21:32-21:35 IST bottom navigation session.
+Raw keylogger binaries (klog_main.exe) and session .log files remain untracked and excluded from staging.
+No secrets, passwords, or android/local.properties files were committed.
+
+---
+
 ## [47eaca7] - 2026-12-28 21:28:33 IST
 
 - **Progression**: `c7d6553` --> `2bedbe8` --> `47eaca7`
