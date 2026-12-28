@@ -51,7 +51,8 @@ fun RequestsScreen(
     onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency) -> Unit,
     openCreateSheetInitially: Boolean = false,
     onCreateSheetConsumed: () -> Unit = {},
-    onOpenSubmitScreen: (() -> Unit)? = null
+    onOpenSubmitScreen: (() -> Unit)? = null,
+    onOpenRequestDetails: (String) -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showCreateSheet by remember { mutableStateOf(false) }
@@ -114,7 +115,8 @@ fun RequestsScreen(
                             item = item,
                             onToggleBookmark = onToggleBookmark,
                             showCompleteAction = true,
-                            onToggleComplete = onToggleComplete
+                            onToggleComplete = onToggleComplete,
+                            onClick = { onOpenRequestDetails(item.id) }
                         )
                     }
                 }

@@ -72,7 +72,8 @@ fun HomeScreen(
     onToggleBookmark: (String) -> Unit,
     onQuickPostNeed: () -> Unit,
     onQuickExplore: () -> Unit,
-    onQuickRequests: () -> Unit
+    onQuickRequests: () -> Unit,
+    onOpenRequestDetails: (String) -> Unit = {}
 ) {
     val greeting = remember(uiState.sessionInfo) {
         val hour = LocalTime.now().hour
@@ -223,7 +224,8 @@ fun HomeScreen(
                 items(uiState.filteredNeeds, key = { it.id }) { item ->
                     NeedCard(
                         item = item,
-                        onToggleBookmark = onToggleBookmark
+                        onToggleBookmark = onToggleBookmark,
+                        onClick = { onOpenRequestDetails(item.id) }
                     )
                 }
             }

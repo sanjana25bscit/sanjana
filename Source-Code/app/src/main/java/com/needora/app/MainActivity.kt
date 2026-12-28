@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
                                 onBoardClearFilters = viewModel::clearBoardFilters,
                                 onToggleBookmark = viewModel::toggleBookmark,
                                 onToggleComplete = viewModel::toggleComplete,
+                                onUpdateRequestStatus = viewModel::updateRequestStatus,
                                 onAddNeed = viewModel::addNeed,
                                 onSetDarkTheme = viewModel::setDarkTheme,
                                 onReplayOnboarding = { viewModel.setOnboardingCompleted(false) },

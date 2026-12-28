@@ -9,6 +9,7 @@ import com.needora.app.data.model.NeedItem
 import com.needora.app.data.model.NeedPriorityFilter
 import com.needora.app.data.model.NeedSortOption
 import com.needora.app.data.model.NeedUrgency
+import com.needora.app.data.model.RequestStatus
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.data.repository.NeedRepository
 import com.needora.app.data.repository.SessionInfo
@@ -226,6 +227,10 @@ class NeedoraViewModel(
 
     fun toggleComplete(id: String) {
         needRepository.toggleComplete(id)
+    }
+
+    fun updateRequestStatus(id: String, status: RequestStatus, note: String = "") {
+        needRepository.updateStatus(id, status, note)
     }
 
     fun addNeed(

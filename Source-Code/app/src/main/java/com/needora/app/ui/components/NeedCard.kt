@@ -1,5 +1,6 @@
 package com.needora.app.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,12 +58,15 @@ fun NeedCard(
     onToggleBookmark: (String) -> Unit,
     modifier: Modifier = Modifier,
     showCompleteAction: Boolean = false,
-    onToggleComplete: ((String) -> Unit)? = null
+    onToggleComplete: ((String) -> Unit)? = null,
+    onClick: (() -> Unit)? = null
 ) {
     val (priorityBg, priorityFg) = priorityColors(item.urgency)
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(

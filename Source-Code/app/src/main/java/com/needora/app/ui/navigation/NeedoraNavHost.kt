@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Replay
@@ -38,25 +40,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedPriorityFilter
 import com.needora.app.data.model.NeedSortOption
 import com.needora.app.data.model.NeedUrgency
+import com.needora.app.data.model.RequestStatus
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.ui.screens.ExploreScreen
 import com.needora.app.ui.screens.HomeScreen
 import com.needora.app.ui.screens.PriorityBoardScreen
 import com.needora.app.ui.screens.ProfileScreen
+import com.needora.app.ui.screens.RequestDetailsScreen
 import com.needora.app.ui.screens.RequestsScreen
 import com.needora.app.ui.screens.SubmitRequestScreen
 import com.needora.app.viewmodel.NeedoraUiState
 import kotlinx.coroutines.launch
 
 private const val SUBMIT_REQUEST_ROUTE = "submit_request"
+private const val REQUEST_DETAILS_ROUTE = "request_details/{requestId}"
+private fun requestDetailsRoute(requestId: String) = "request_details/$requestId"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,6 +81,7 @@ fun NeedoraNavHost(
     onBoardClearFilters: () -> Unit,
     onToggleBookmark: (String) -> Unit,
     onToggleComplete: (String) -> Unit,
+    onUpdateRequestStatus: (String, RequestStatus) -> Unit = { _, _ -> },
     onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency, String) -> Unit,
     onSetDarkTheme: (Boolean?) -> Unit,
     onReplayOnboarding: () -> Unit = {},
@@ -101,11 +110,25 @@ fun NeedoraNavHost(
         }
     }
 
+    fun openRequestDetails(requestId: String) {
+        navController.navigate(requestDetailsRoute(requestId)) {
+            launchSingleTop = true
+        }
+    }
+
     val isSubmitRoute = currentRoute == SUBMIT_REQUEST_ROUTE
+    val isDetailsRoute = currentRoute == REQUEST_DETAILS_ROUTE
+    val isSubScreen = isSubmitRoute || isDetailsRoute
+    val detailRequestId = if (isDetailsRoute) {
+        backStackEntry?.arguments?.getString("requestId")
+    } else {
+        null
+    }
+    val detailItem = detailRequestId?.let { id -> uiState.allNeeds.firstOrNull { it.id == id } }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
-        gesturesEnabled = !isSubmitRoute,
+        gesturesEnabled = !isSubScreen,
         drawerContent = {
             ModalDrawerSheet {
                 Column(
@@ -261,10 +284,42 @@ fun NeedoraNavHost(
                             }
                         )
                     }
+
+                    REQUEST_DETAILS_ROUTE -> {
+                        TopAppBar(
+                            title = { Text("Request Details") },
+                            navigationIcon = {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = "Back"
+                                    )
+                                }
+                            },
+                            actions = {
+                                if (detailItem != null) {
+                                    IconButton(onClick = { onToggleBookmark(detailItem.id) }) {
+                                        Icon(
+                                            imageVector = if (detailItem.isBookmarked) {
+                                                Icons.Rounded.Bookmark
+                                            } else {
+                                                Icons.Outlined.BookmarkBorder
+                                            },
+                                            contentDescription = if (detailItem.isBookmarked) {
+                                                "Remove bookmark"
+                                            } else {
+                                                "Bookmark request"
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        )
+                    }
                 }
             },
             bottomBar = {
-                if (!isSubmitRoute) {
+                if (!isSubScreen) {
                     NavigationBar {
                         NeedoraDestination.entries.forEach { destination ->
                             val selected = currentRoute == destination.route
@@ -302,7 +357,8 @@ fun NeedoraNavHost(
                         onToggleBookmark = onToggleBookmark,
                         onQuickPostNeed = { openSubmitRequest() },
                         onQuickExplore = { navigateTo(NeedoraDestination.BOARD) },
-                        onQuickRequests = { navigateTo(NeedoraDestination.REQUESTS) }
+                        onQuickRequests = { navigateTo(NeedoraDestination.REQUESTS) },
+                        onOpenRequestDetails = { id -> openRequestDetails(id) }
                     )
                 }
                 composable(NeedoraDestination.BOARD.route) {
@@ -316,7 +372,8 @@ fun NeedoraNavHost(
                         onClearFilters = onBoardClearFilters,
                         onToggleBookmark = onToggleBookmark,
                         onToggleComplete = onToggleComplete,
-                        onOpenSubmitScreen = { openSubmitRequest() }
+                        onOpenSubmitScreen = { openSubmitRequest() },
+                        onOpenRequestDetails = { id -> openRequestDetails(id) }
                     )
                 }
                 composable(NeedoraDestination.EXPLORE.route) {
@@ -338,7 +395,24 @@ fun NeedoraNavHost(
                         onAddNeed = { title, desc, cat, area, budget, urgency ->
                             onAddNeed(title, desc, cat, area, budget, urgency, "You")
                         },
-                        onOpenSubmitScreen = { openSubmitRequest() }
+                        onOpenSubmitScreen = { openSubmitRequest() },
+                        onOpenRequestDetails = { id -> openRequestDetails(id) }
+                    )
+                }
+                composable(
+                    route = REQUEST_DETAILS_ROUTE,
+                    arguments = listOf(navArgument("requestId") { type = NavType.StringType })
+                ) { entry ->
+                    val requestId = entry.arguments?.getString("requestId")
+                    val item = uiState.allNeeds.firstOrNull { it.id == requestId }
+                    RequestDetailsScreen(
+                        item = item,
+                        onUpdateStatus = { id, status ->
+                            onUpdateRequestStatus(id, status)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Status updated to ${status.label}")
+                            }
+                        }
                     )
                 }
                 composable(SUBMIT_REQUEST_ROUTE) {

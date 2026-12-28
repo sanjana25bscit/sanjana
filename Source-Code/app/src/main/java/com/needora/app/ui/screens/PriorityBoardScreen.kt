@@ -71,6 +71,7 @@ fun PriorityBoardScreen(
     onToggleBookmark: (String) -> Unit,
     onToggleComplete: (String) -> Unit,
     onOpenSubmitScreen: () -> Unit,
+    onOpenRequestDetails: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var sortMenuExpanded by remember { mutableStateOf(false) }
@@ -344,7 +345,8 @@ fun PriorityBoardScreen(
                                                 item = request,
                                                 onToggleBookmark = onToggleBookmark,
                                                 showCompleteAction = true,
-                                                onToggleComplete = onToggleComplete
+                                                onToggleComplete = onToggleComplete,
+                                                onClick = { onOpenRequestDetails(request.id) }
                                             )
                                         }
                                     }
@@ -368,7 +370,8 @@ fun PriorityBoardScreen(
                                     item = request,
                                     onToggleBookmark = onToggleBookmark,
                                     showCompleteAction = true,
-                                    onToggleComplete = onToggleComplete
+                                    onToggleComplete = onToggleComplete,
+                                    onClick = { onOpenRequestDetails(request.id) }
                                 )
                             }
                         }
@@ -386,7 +389,8 @@ fun PriorityBoardScreen(
                             item = request,
                             onToggleBookmark = onToggleBookmark,
                             showCompleteAction = true,
-                            onToggleComplete = onToggleComplete
+                            onToggleComplete = onToggleComplete,
+                            onClick = { onOpenRequestDetails(request.id) }
                         )
                     }
                 }

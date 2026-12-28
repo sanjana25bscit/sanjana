@@ -20,6 +20,18 @@ enum class NeedUrgency(
     URGENT(label = "Urgent", priorityLabel = "High", priorityRank = 3)
 }
 
+enum class RequestStatus(val label: String) {
+    OPEN("Open"),
+    IN_PROGRESS("In Progress"),
+    COMPLETED("Completed")
+}
+
+data class StatusHistoryEntry(
+    val status: RequestStatus,
+    val timestampLabel: String,
+    val note: String
+)
+
 enum class NeedPriorityFilter(val label: String) {
     ALL("All Priorities"),
     HIGH("High"),
@@ -46,5 +58,9 @@ data class NeedItem(
     val isBookmarked: Boolean = false,
     val isCompleted: Boolean = false,
     val postedBy: String = "You",
-    val isMine: Boolean = false
+    val isMine: Boolean = false,
+    val status: RequestStatus = if (isCompleted) RequestStatus.COMPLETED else RequestStatus.OPEN,
+    val priorityReason: String = "",
+    val submittedDateLabel: String = "",
+    val statusHistory: List<StatusHistoryEntry> = emptyList()
 )
