@@ -75,21 +75,23 @@ fun HomeScreen(
     onQuickPostNeed: () -> Unit,
     onQuickExplore: () -> Unit,
     onQuickRequests: () -> Unit,
+    onQuickSaved: () -> Unit = {},
+    onQuickUrgentBoard: () -> Unit = {},
     onQuickManage: () -> Unit = {},
     onQuickLearn: () -> Unit = {},
     onQuickActivity: () -> Unit = {},
     quizCompleted: Boolean = false,
     onOpenRequestDetails: (String) -> Unit = {}
 ) {
-    val greeting = remember(uiState.sessionInfo) {
+    val greeting = remember(uiState.sessionInfo, uiState.userProfile) {
         val hour = LocalTime.now().hour
         val prefix = when {
             hour < 12 -> "Good morning"
             hour < 17 -> "Good afternoon"
             else -> "Good evening"
         }
-        val name = if (uiState.sessionInfo.mode == AuthMode.DEMO_USER) {
-            uiState.sessionInfo.displayName
+        val name = if (uiState.sessionInfo.mode == AuthMode.LOCAL_MEMBER) {
+            uiState.userProfile.displayName.ifBlank { uiState.sessionInfo.displayName }
         } else {
             "Guest"
         }
@@ -124,7 +126,13 @@ fun HomeScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
-                    SummaryCardsGrid(uiState = uiState)
+                    SummaryCardsGrid(
+                        uiState = uiState,
+                        onOpenBoard = onQuickExplore,
+                        onOpenUrgentBoard = onQuickUrgentBoard,
+                        onOpenRequests = onQuickRequests,
+                        onOpenSaved = onQuickSaved
+                    )
                 }
             }
 
@@ -309,32 +317,43 @@ private data class SummaryMetric(
     val label: String,
     val value: String,
     val icon: ImageVector,
-    val isUrgent: Boolean = false
+    val isUrgent: Boolean = false,
+    val onClick: () -> Unit = {}
 )
 
 @Composable
-private fun SummaryCardsGrid(uiState: NeedoraUiState) {
+private fun SummaryCardsGrid(
+    uiState: NeedoraUiState,
+    onOpenBoard: () -> Unit,
+    onOpenUrgentBoard: () -> Unit,
+    onOpenRequests: () -> Unit,
+    onOpenSaved: () -> Unit
+) {
     val metrics = listOf(
         SummaryMetric(
             label = "Open Needs",
             value = uiState.openRequestsCount.toString(),
-            icon = Icons.Rounded.VolunteerActivism
+            icon = Icons.Rounded.VolunteerActivism,
+            onClick = onOpenBoard
         ),
         SummaryMetric(
             label = "Urgent",
             value = uiState.urgentRequestsCount.toString(),
             icon = Icons.Rounded.PriorityHigh,
-            isUrgent = true
+            isUrgent = true,
+            onClick = onOpenUrgentBoard
         ),
         SummaryMetric(
             label = "My Active",
             value = uiState.activeMyNeeds.size.toString(),
-            icon = Icons.Rounded.CheckCircle
+            icon = Icons.Rounded.CheckCircle,
+            onClick = onOpenRequests
         ),
         SummaryMetric(
             label = "Saved",
             value = uiState.bookmarkedCount.toString(),
-            icon = Icons.Rounded.Bookmark
+            icon = Icons.Rounded.Bookmark,
+            onClick = onOpenSaved
         )
     )
 
@@ -387,7 +406,7 @@ private fun SummaryMetricCard(
     }
 
     Card(
-        modifier = modifier,
+        modifier = modifier.clickable(onClick = metric.onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {

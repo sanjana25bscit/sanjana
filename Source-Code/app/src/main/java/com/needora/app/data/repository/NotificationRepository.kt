@@ -194,7 +194,7 @@ class NotificationRepository(private val dao: SavedProgressDao) {
                     id = "reminder_bookmarks",
                     title = "$bookmarkedCount bookmarked request${if (bookmarkedCount == 1) "" else "s"} saved",
                     body = "Your bookmarks are stored locally and restored when you reopen the app.",
-                    targetRoute = "requests"
+                    targetRoute = "saved"
                 )
             }
             return reminders

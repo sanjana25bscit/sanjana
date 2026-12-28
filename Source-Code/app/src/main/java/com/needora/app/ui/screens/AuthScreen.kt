@@ -70,7 +70,7 @@ private enum class AuthTab(val label: String) {
 
 @Composable
 fun AuthScreen(
-    onDemoSignIn: (displayName: String, email: String) -> Unit,
+    onSignIn: (displayName: String, email: String) -> Unit,
     onContinueAsGuest: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -127,7 +127,7 @@ fun AuthScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Honest disclosure banner — UI preview only, no real auth backend
+        // Honest disclosure banner — local device profile, no remote auth backend
         Surface(
             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
             shape = RoundedCornerShape(12.dp),
@@ -145,7 +145,7 @@ fun AuthScreen(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = "UI preview only: form validation runs locally, and no backend authentication service is connected yet. Passwords are not stored or transmitted.",
+                    text = "Local device profile: validation runs on-device and no remote authentication server is connected. Passwords are never stored or transmitted.",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
@@ -176,8 +176,8 @@ fun AuthScreen(
             label = "authFormSwitch"
         ) { tab ->
             when (tab) {
-                AuthTab.LOGIN -> LoginForm(onSubmit = onDemoSignIn)
-                AuthTab.REGISTER -> RegisterForm(onSubmit = onDemoSignIn)
+                AuthTab.LOGIN -> LoginForm(onSubmit = onSignIn)
+                AuthTab.REGISTER -> RegisterForm(onSubmit = onSignIn)
             }
         }
 
@@ -277,7 +277,7 @@ private fun LoginForm(
                 .height(52.dp)
         ) {
             Text(
-                text = "Sign In (Demo)",
+                text = "Sign In",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -382,7 +382,7 @@ private fun RegisterForm(
                 .height(52.dp)
         ) {
             Text(
-                text = "Create Account (Demo)",
+                text = "Create Account",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )

@@ -222,7 +222,13 @@ fun NotificationCenterScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             AssistChip(
-                                onClick = {},
+                                onClick = {
+                                    filter = when (notification.category) {
+                                        NotificationCategory.STATUS_CHANGE -> NotificationFilter.STATUS
+                                        NotificationCategory.ACTIVITY_REMINDER -> NotificationFilter.REMINDERS
+                                        NotificationCategory.IMPORTANT_INFO -> NotificationFilter.IMPORTANT
+                                    }
+                                },
                                 label = { Text(notification.category.label) }
                             )
                             Text(

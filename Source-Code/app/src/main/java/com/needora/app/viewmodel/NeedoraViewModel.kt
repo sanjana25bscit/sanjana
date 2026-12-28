@@ -497,9 +497,19 @@ class NeedoraViewModel(
         }
     }
 
-    fun signInDemo(displayName: String, email: String) {
+    fun signInLocal(displayName: String, email: String) {
         viewModelScope.launch {
-            preferencesRepository.setDemoSession(displayName, email)
+            val cleanName = displayName.trim().ifBlank { "Member" }
+            preferencesRepository.setLocalMemberSession(cleanName, email.trim())
+            savedProgressRepository.saveActivity(
+                ActivityItem(
+                    id = "session-${System.currentTimeMillis()}",
+                    title = "Signed in locally",
+                    subtitle = cleanName,
+                    timeLabel = "Just now",
+                    type = ActivityType.UPDATE
+                )
+            )
         }
     }
 

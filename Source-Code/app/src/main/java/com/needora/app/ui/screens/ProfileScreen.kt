@@ -129,8 +129,8 @@ fun ProfileScreen(
     val visibleActivities = if (showAllActivities) filteredActivities else filteredActivities.take(5)
 
     val sessionSubtitle = when (session.mode) {
-        AuthMode.GUEST -> "Guest preview mode — no account signed in."
-        AuthMode.DEMO_USER -> "UI preview session • Not backed by a real auth server."
+        AuthMode.GUEST -> "Guest mode • Browsing local device data."
+        AuthMode.LOCAL_MEMBER -> "Local member profile • Stored on this device (no remote auth server)."
         AuthMode.SIGNED_OUT -> "Signed out"
     }
 

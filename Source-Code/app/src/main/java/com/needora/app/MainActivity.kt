@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
 
                         LaunchDestination.AUTH -> {
                             AuthScreen(
-                                onDemoSignIn = viewModel::signInDemo,
+                                onSignIn = viewModel::signInLocal,
                                 onContinueAsGuest = viewModel::continueAsGuest
                             )
                         }

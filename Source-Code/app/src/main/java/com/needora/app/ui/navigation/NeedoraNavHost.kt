@@ -136,8 +136,8 @@ fun NeedoraNavHost(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var pendingQuickChangeId by remember { mutableStateOf<String?>(null) }
-    val reviewerName = if (uiState.sessionInfo.mode == AuthMode.DEMO_USER) {
-        uiState.sessionInfo.displayName.ifBlank { "Coordinator" }
+    val reviewerName = if (uiState.sessionInfo.mode == AuthMode.LOCAL_MEMBER) {
+        uiState.userProfile.displayName.ifBlank { uiState.sessionInfo.displayName.ifBlank { "Coordinator" } }
     } else {
         "Coordinator"
     }
@@ -230,8 +230,8 @@ fun NeedoraNavHost(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = if (uiState.sessionInfo.mode == AuthMode.DEMO_USER) {
-                            "${uiState.sessionInfo.displayName} • Demo session"
+                        text = if (uiState.sessionInfo.mode == AuthMode.LOCAL_MEMBER) {
+                            "${uiState.userProfile.displayName} • ${uiState.userProfile.role.label}"
                         } else {
                             "Guest mode • Relief & Support"
                         },
@@ -331,7 +331,7 @@ fun NeedoraNavHost(
                             if (uiState.sessionInfo.mode == AuthMode.GUEST) {
                                 "Sign In / Register"
                             } else {
-                                "Sign Out (Demo)"
+                                "Sign Out"
                             }
                         )
                     },
@@ -590,8 +590,16 @@ fun NeedoraNavHost(
                         onToggleUrgentOnly = onToggleUrgentOnly,
                         onToggleBookmark = onToggleBookmark,
                         onQuickPostNeed = { openSubmitRequest() },
-                        onQuickExplore = { navigateTo(NeedoraDestination.BOARD) },
+                        onQuickExplore = {
+                            onBoardSelectPriority(NeedPriorityFilter.ALL)
+                            navigateTo(NeedoraDestination.BOARD)
+                        },
                         onQuickRequests = { navigateTo(NeedoraDestination.REQUESTS) },
+                        onQuickSaved = { navigateTo(NeedoraDestination.SAVED) },
+                        onQuickUrgentBoard = {
+                            onBoardSelectPriority(NeedPriorityFilter.HIGH)
+                            navigateTo(NeedoraDestination.BOARD)
+                        },
                         onQuickManage = { navigateTo(NeedoraDestination.MANAGE) },
                         onQuickLearn = { navigateTo(NeedoraDestination.LEARN) },
                         onQuickActivity = { navigateTo(NeedoraDestination.ACTIVITY) },
@@ -671,8 +679,8 @@ fun NeedoraNavHost(
                     RequestDetailsScreen(
                         item = item,
                         criteriaConfig = uiState.priorityCriteria,
-                        defaultReviewerName = if (uiState.sessionInfo.mode == AuthMode.DEMO_USER) {
-                            uiState.sessionInfo.displayName
+                        defaultReviewerName = if (uiState.sessionInfo.mode == AuthMode.LOCAL_MEMBER) {
+                            uiState.userProfile.displayName
                         } else {
                             ""
                         },
@@ -692,8 +700,8 @@ fun NeedoraNavHost(
                     )
                 }
                 composable(SUBMIT_REQUEST_ROUTE) {
-                    val defaultRequester = if (uiState.sessionInfo.mode == AuthMode.DEMO_USER) {
-                        uiState.sessionInfo.displayName
+                    val defaultRequester = if (uiState.sessionInfo.mode == AuthMode.LOCAL_MEMBER) {
+                        uiState.userProfile.displayName
                     } else {
                         ""
                     }

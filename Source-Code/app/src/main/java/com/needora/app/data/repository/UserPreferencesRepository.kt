@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.map
 enum class AuthMode {
     SIGNED_OUT,
     GUEST,
-    DEMO_USER
+    LOCAL_MEMBER
 }
 
 data class SessionInfo(
@@ -65,11 +65,14 @@ class UserPreferencesRepository(private val context: Context) {
         prefs[Keys.ONBOARDING_COMPLETED] ?: false
     }
 
-    // Stores non-sensitive UI preview session state only — never stores passwords.
+    // Stores non-sensitive local session state only — passwords are never stored.
     val sessionInfo: Flow<SessionInfo> = context.needoraDataStore.data.map { prefs ->
         val rawMode = prefs[Keys.AUTH_MODE]
-        val mode = runCatching { AuthMode.valueOf(rawMode ?: AuthMode.SIGNED_OUT.name) }
-            .getOrDefault(AuthMode.SIGNED_OUT)
+        val mode = when (rawMode) {
+            "DEMO_USER", AuthMode.LOCAL_MEMBER.name -> AuthMode.LOCAL_MEMBER
+            AuthMode.GUEST.name -> AuthMode.GUEST
+            else -> AuthMode.SIGNED_OUT
+        }
         SessionInfo(
             mode = mode,
             displayName = prefs[Keys.SESSION_DISPLAY_NAME] ?: "Guest",
@@ -83,9 +86,12 @@ class UserPreferencesRepository(private val context: Context) {
             MemberRole.valueOf(rawRole ?: MemberRole.COMMUNITY_MEMBER.name)
         }.getOrDefault(MemberRole.COMMUNITY_MEMBER)
         val rawMode = prefs[Keys.AUTH_MODE]
-        val mode = runCatching { AuthMode.valueOf(rawMode ?: AuthMode.SIGNED_OUT.name) }
-            .getOrDefault(AuthMode.SIGNED_OUT)
-        val defaultName = if (mode == AuthMode.DEMO_USER) "Member" else "Needora Guest"
+        val mode = when (rawMode) {
+            "DEMO_USER", AuthMode.LOCAL_MEMBER.name -> AuthMode.LOCAL_MEMBER
+            AuthMode.GUEST.name -> AuthMode.GUEST
+            else -> AuthMode.SIGNED_OUT
+        }
+        val defaultName = if (mode == AuthMode.LOCAL_MEMBER) "Member" else "Needora Guest"
         UserProfile(
             displayName = prefs[Keys.SESSION_DISPLAY_NAME]?.takeIf { it.isNotBlank() } ?: defaultName,
             email = prefs[Keys.SESSION_EMAIL] ?: "",
@@ -162,11 +168,15 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setDemoSession(displayName: String, email: String) {
+    suspend fun setLocalMemberSession(displayName: String, email: String) {
         context.needoraDataStore.edit { prefs ->
-            prefs[Keys.AUTH_MODE] = AuthMode.DEMO_USER.name
-            prefs[Keys.SESSION_DISPLAY_NAME] = displayName.ifBlank { "Member" }
-            prefs[Keys.SESSION_EMAIL] = email
+            prefs[Keys.AUTH_MODE] = AuthMode.LOCAL_MEMBER.name
+            prefs[Keys.SESSION_DISPLAY_NAME] = displayName.trim().ifBlank { "Member" }
+            if (email.isBlank()) {
+                prefs.remove(Keys.SESSION_EMAIL)
+            } else {
+                prefs[Keys.SESSION_EMAIL] = email.trim()
+            }
         }
     }
 
