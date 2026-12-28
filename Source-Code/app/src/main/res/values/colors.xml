@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="needora_primary">#0B6E75</color>
-    <color name="needora_primary_dark">#084C54</color>
-    <color name="needora_accent_coral">#E07A3F</color>
     <color name="needora_splash_bg">#0B6E75</color>
-    <color name="needora_surface_light">#F4F9F9</color>
 </resources>

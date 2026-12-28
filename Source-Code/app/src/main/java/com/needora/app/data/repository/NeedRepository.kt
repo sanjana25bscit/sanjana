@@ -25,9 +25,13 @@ class NeedRepository {
     private val _activities = MutableStateFlow(seedActivities())
     val activities: StateFlow<List<ActivityItem>> = _activities.asStateFlow()
 
-    fun hydrateFromCache(cached: List<NeedItem>) {
+    fun hydrateFromCache(cached: List<NeedItem>, bookmarkedIds: Set<String>? = null) {
         if (cached.isNotEmpty()) {
-            _needs.value = cached
+            _needs.value = if (bookmarkedIds == null) {
+                cached
+            } else {
+                cached.map { item -> item.copy(isBookmarked = item.id in bookmarkedIds) }
+            }
         }
     }
 
@@ -231,10 +235,9 @@ class NeedRepository {
     }
 
     companion object {
-        private val timestampFormatter: DateTimeFormatter =
+        private fun formatNow(): String = LocalDateTime.now().format(
             DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a", Locale.getDefault())
-
-        private fun formatNow(): String = LocalDateTime.now().format(timestampFormatter)
+        )
 
         fun defaultPriorityReason(urgency: NeedUrgency): String = when (urgency) {
             NeedUrgency.URGENT ->

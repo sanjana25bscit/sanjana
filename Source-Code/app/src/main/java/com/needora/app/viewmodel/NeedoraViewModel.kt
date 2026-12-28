@@ -185,6 +185,7 @@ class NeedoraViewModel(
     private val urgentOnlyFilter = MutableStateFlow(false)
     private val boardFilter = MutableStateFlow(BoardFilterState())
     private val persistedActivityIds = mutableSetOf<String>()
+    private var latestBookmarkedIds: Set<String>? = null
     private val onlineFallback = MutableStateFlow(true)
     private val onlineStateFlow: StateFlow<Boolean> = connectivityObserver?.isOnline ?: onlineFallback
 
@@ -211,12 +212,13 @@ class NeedoraViewModel(
             savedProgressRepository.observeCachedRequests.collect { cached ->
                 if (!hydratedOnce && cached.isNotEmpty()) {
                     hydratedOnce = true
-                    needRepository.hydrateFromCache(cached)
+                    needRepository.hydrateFromCache(cached, latestBookmarkedIds)
                 }
             }
         }
         viewModelScope.launch {
             savedProgressRepository.observeBookmarkedIds.collect { ids ->
+                latestBookmarkedIds = ids
                 needRepository.syncBookmarks(ids)
             }
         }

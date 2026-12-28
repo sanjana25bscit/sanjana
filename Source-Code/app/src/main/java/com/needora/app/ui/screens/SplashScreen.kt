@@ -44,6 +44,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.needora.app.R
@@ -206,7 +207,7 @@ fun SplashScreen(
                 color = Color.White,
                 modifier = Modifier
                     .alpha(titleAlpha.value)
-                    .offset(y = titleOffsetY.value.dp)
+                    .offset { IntOffset(0, titleOffsetY.value.dp.roundToPx()) }
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -221,7 +222,7 @@ fun SplashScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .alpha(titleAlpha.value)
-                    .offset(y = titleOffsetY.value.dp)
+                    .offset { IntOffset(0, titleOffsetY.value.dp.roundToPx()) }
             )
 
             Spacer(modifier = Modifier.height(18.dp))

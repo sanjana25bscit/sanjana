@@ -169,7 +169,9 @@ fun NeedoraNavHost(
     }
 
     fun openRequestDetails(requestId: String) {
-        navController.navigate(requestDetailsRoute(requestId)) {
+        val cleanId = requestId.trim()
+        if (cleanId.isEmpty()) return
+        navController.navigate(requestDetailsRoute(cleanId)) {
             launchSingleTop = true
         }
     }

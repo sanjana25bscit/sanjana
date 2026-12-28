@@ -140,7 +140,8 @@ class NotificationRepository(private val dao: SavedProgressDao) {
                 category = category.name,
                 title = title,
                 body = body,
-                createdAt = SIMPLE_FORMAT.format(Date(now)),
+                createdAt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                    .format(Date(now)),
                 targetRoute = targetRoute,
                 isRead = false,
                 savedAt = now
@@ -149,8 +150,6 @@ class NotificationRepository(private val dao: SavedProgressDao) {
     }
 
     companion object {
-        private val SIMPLE_FORMAT = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-
         fun deriveReminders(
             pendingRequests: Int,
             lastQuizAttempt: QuizAttempt?,

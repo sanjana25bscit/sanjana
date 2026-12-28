@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,7 +62,7 @@ fun InteractiveActivityScreen(
     modifier: Modifier = Modifier
 ) {
     var selectedCategory by remember { mutableStateOf<ActivityCategory?>(null) }
-    var currentIndex by remember { mutableStateOf(0) }
+    var currentIndex by remember { mutableIntStateOf(0) }
     var answers by remember { mutableStateOf(emptyMap<String, Int>()) }
 
     val activeQuestions = ActivityLibrary.questionsFor(selectedCategory)

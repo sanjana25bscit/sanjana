@@ -86,6 +86,10 @@ class OfflineSupportTest {
         assertEquals(1, repository.needs.value.size)
         assertTrue(repository.needs.value.first().isCompleted)
         assertTrue(repository.needs.value.first().isBookmarked)
+
+        // Authoritative bookmark set from Room overrides stale cached flag
+        repository.hydrateFromCache(cached, bookmarkedIds = emptySet())
+        assertTrue(!repository.needs.value.first().isBookmarked)
     }
 
     @Test
