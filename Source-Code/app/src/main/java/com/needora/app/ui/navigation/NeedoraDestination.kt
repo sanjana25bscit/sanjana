@@ -7,10 +7,12 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
@@ -35,6 +37,13 @@ enum class NeedoraDestination(
         label = "Learning & Safety",
         selectedIcon = Icons.AutoMirrored.Rounded.MenuBook,
         unselectedIcon = Icons.AutoMirrored.Outlined.MenuBook,
+        showInBottomBar = false
+    ),
+    ACTIVITY(
+        route = "activity",
+        label = "Activity & Quiz",
+        selectedIcon = Icons.Rounded.CheckCircle,
+        unselectedIcon = Icons.Outlined.CheckCircle,
         showInBottomBar = false
     )
 }

@@ -77,6 +77,7 @@ fun HomeScreen(
     onQuickRequests: () -> Unit,
     onQuickManage: () -> Unit = {},
     onQuickLearn: () -> Unit = {},
+    onQuickActivity: () -> Unit = {},
     onOpenRequestDetails: (String) -> Unit = {}
 ) {
     val greeting = remember(uiState.sessionInfo) {
@@ -141,7 +142,8 @@ fun HomeScreen(
                         onExplore = onQuickExplore,
                         onMyRequests = onQuickRequests,
                         onManage = onQuickManage,
-                        onLearn = onQuickLearn
+                        onLearn = onQuickLearn,
+                        onActivity = onQuickActivity
                     )
                 }
             }
@@ -432,7 +434,8 @@ private fun QuickActionsRow(
     onExplore: () -> Unit,
     onMyRequests: () -> Unit,
     onManage: () -> Unit,
-    onLearn: () -> Unit
+    onLearn: () -> Unit,
+    onActivity: () -> Unit
 ) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -481,6 +484,14 @@ private fun QuickActionsRow(
                 icon = Icons.AutoMirrored.Outlined.MenuBook,
                 highlighted = false,
                 onClick = onLearn
+            )
+        }
+        item {
+            QuickActionButton(
+                label = "Activity Quiz",
+                icon = Icons.Rounded.CheckCircle,
+                highlighted = false,
+                onClick = onActivity
             )
         }
     }

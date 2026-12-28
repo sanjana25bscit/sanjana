@@ -34,6 +34,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import com.needora.app.data.model.AwarenessTopic
 @Composable
 fun LearningAwarenessScreen(
     onOpenSubmitRequest: () -> Unit = {},
+    onOpenActivity: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedTopic by remember { mutableStateOf(AwarenessTopic.PREPAREDNESS) }
@@ -355,6 +357,13 @@ fun LearningAwarenessScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Post a Relief Request")
+                        }
+                        OutlinedButton(
+                            onClick = onOpenActivity,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Test Your Knowledge (Quiz)")
                         }
                     }
                 }

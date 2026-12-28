@@ -59,6 +59,7 @@ import com.needora.app.data.repository.AuthMode
 import com.needora.app.ui.components.StatusConfirmationDialog
 import com.needora.app.ui.screens.ExploreScreen
 import com.needora.app.ui.screens.HomeScreen
+import com.needora.app.ui.screens.InteractiveActivityScreen
 import com.needora.app.ui.screens.LearningAwarenessScreen
 import com.needora.app.ui.screens.PriorityBoardScreen
 import com.needora.app.ui.screens.PriorityCriteriaScreen
@@ -201,6 +202,7 @@ fun NeedoraNavHost(
                                     NeedoraDestination.HOME -> "Dashboard"
                                     NeedoraDestination.BOARD -> "Prioritization Board"
                                     NeedoraDestination.LEARN -> "Learning & Awareness"
+                                    NeedoraDestination.ACTIVITY -> "Interactive Activity"
                                     else -> destination.label
                                 }
                             )
@@ -317,11 +319,15 @@ fun NeedoraNavHost(
                         )
                     }
 
-                    NeedoraDestination.LEARN.route -> {
+                    NeedoraDestination.LEARN.route, NeedoraDestination.ACTIVITY.route -> {
                         TopAppBar(
                             title = {
                                 Text(
-                                    text = "Learning & Awareness",
+                                    text = if (currentRoute == NeedoraDestination.ACTIVITY.route) {
+                                        "Interactive Activity"
+                                    } else {
+                                        "Learning & Awareness"
+                                    },
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -442,6 +448,7 @@ fun NeedoraNavHost(
                         onQuickRequests = { navigateTo(NeedoraDestination.REQUESTS) },
                         onQuickManage = { navigateTo(NeedoraDestination.MANAGE) },
                         onQuickLearn = { navigateTo(NeedoraDestination.LEARN) },
+                        onQuickActivity = { navigateTo(NeedoraDestination.ACTIVITY) },
                         onOpenRequestDetails = { id -> openRequestDetails(id) }
                     )
                 }
@@ -478,7 +485,8 @@ fun NeedoraNavHost(
                             onToggleUrgentOnly(false)
                             navigateTo(NeedoraDestination.HOME)
                         },
-                        onOpenLearning = { navigateTo(NeedoraDestination.LEARN) }
+                        onOpenLearning = { navigateTo(NeedoraDestination.LEARN) },
+                        onOpenActivity = { navigateTo(NeedoraDestination.ACTIVITY) }
                     )
                 }
                 composable(NeedoraDestination.REQUESTS.route) {
@@ -555,7 +563,13 @@ fun NeedoraNavHost(
                 }
                 composable(NeedoraDestination.LEARN.route) {
                     LearningAwarenessScreen(
-                        onOpenSubmitRequest = { openSubmitRequest() }
+                        onOpenSubmitRequest = { openSubmitRequest() },
+                        onOpenActivity = { navigateTo(NeedoraDestination.ACTIVITY) }
+                    )
+                }
+                composable(NeedoraDestination.ACTIVITY.route) {
+                    InteractiveActivityScreen(
+                        onOpenLearning = { navigateTo(NeedoraDestination.LEARN) }
                     )
                 }
                 composable(NeedoraDestination.PROFILE.route) {
