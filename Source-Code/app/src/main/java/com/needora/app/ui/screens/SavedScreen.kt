@@ -63,6 +63,7 @@ fun SavedScreen(
     onOpenBoard: () -> Unit,
     onOpenActivity: () -> Unit,
     onOpenQuizResult: () -> Unit,
+    onOpenSavedQuiz: ((QuizAttempt) -> Unit)? = null,
     onOpenLearning: () -> Unit,
     onCheckConnectivity: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -218,10 +219,10 @@ fun SavedScreen(
                             SavedQuizCard(
                                 attempt = attempt,
                                 onClick = {
-                                    if (uiState.lastQuizAttempt?.isFinalized == true) {
-                                        onOpenQuizResult()
-                                    } else {
-                                        onOpenActivity()
+                                    when {
+                                        onOpenSavedQuiz != null -> onOpenSavedQuiz(attempt)
+                                        uiState.lastQuizAttempt?.isFinalized == true -> onOpenQuizResult()
+                                        else -> onOpenActivity()
                                     }
                                 }
                             )

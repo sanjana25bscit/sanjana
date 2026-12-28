@@ -136,6 +136,7 @@ fun NeedoraNavHost(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var pendingQuickChangeId by remember { mutableStateOf<String?>(null) }
+    var selectedQuizAttempt by remember { mutableStateOf<QuizAttempt?>(null) }
     val reviewerName = if (uiState.sessionInfo.mode == AuthMode.LOCAL_MEMBER) {
         uiState.userProfile.displayName.ifBlank { uiState.sessionInfo.displayName.ifBlank { "Coordinator" } }
     } else {
@@ -182,7 +183,8 @@ fun NeedoraNavHost(
         }
     }
 
-    fun openQuizResult() {
+    fun openQuizResult(attempt: QuizAttempt? = null) {
+        selectedQuizAttempt = attempt
         navController.navigate(QUIZ_RESULT_ROUTE) {
             launchSingleTop = true
         }
@@ -731,9 +733,9 @@ fun NeedoraNavHost(
                         lastAttempt = lastQuizAttempt,
                         onFinish = { attempt ->
                             onSaveQuizAttempt(attempt)
-                            openQuizResult()
+                            openQuizResult(attempt)
                         },
-                        onViewResults = { openQuizResult() },
+                        onViewResults = { openQuizResult(lastQuizAttempt) },
                         onOpenLearning = { navigateTo(NeedoraDestination.LEARN) }
                     )
                 }
@@ -744,7 +746,8 @@ fun NeedoraNavHost(
                         onOpenRequestDetails = { id -> openRequestDetails(id) },
                         onOpenBoard = { navigateTo(NeedoraDestination.BOARD) },
                         onOpenActivity = { navigateTo(NeedoraDestination.ACTIVITY) },
-                        onOpenQuizResult = { openQuizResult() },
+                        onOpenQuizResult = { openQuizResult(lastQuizAttempt) },
+                        onOpenSavedQuiz = { attempt -> openQuizResult(attempt) },
                         onOpenLearning = { navigateTo(NeedoraDestination.LEARN) },
                         onCheckConnectivity = {
                             val online = onCheckConnectivity()
@@ -762,11 +765,13 @@ fun NeedoraNavHost(
                 }
                 composable(QUIZ_RESULT_ROUTE) {
                     QuizResultScreen(
-                        attempt = lastQuizAttempt
+                        attempt = selectedQuizAttempt
+                            ?: lastQuizAttempt
                             ?: ActivityLibrary.buildAttempt(emptyMap(), isFinalized = false),
                         onRetake = {
+                            selectedQuizAttempt = null
                             onClearQuizAttempt()
-                            navController.popBackStack()
+                            navigateTo(NeedoraDestination.ACTIVITY)
                         },
                         onOpenLearning = { navigateTo(NeedoraDestination.LEARN) },
                         onOpenActivity = { navigateTo(NeedoraDestination.ACTIVITY) }
@@ -788,7 +793,8 @@ fun NeedoraNavHost(
                         onOpenRequests = { navigateTo(NeedoraDestination.REQUESTS) },
                         onOpenLearning = { navigateTo(NeedoraDestination.LEARN) },
                         onOpenActivity = { navigateTo(NeedoraDestination.ACTIVITY) },
-                        onOpenQuizResult = { openQuizResult() }
+                        onOpenQuizResult = { openQuizResult(lastQuizAttempt) },
+                        onOpenSavedQuiz = { attempt -> openQuizResult(attempt) }
                     )
                 }
                 composable(NeedoraDestination.NOTIFICATIONS.route) {

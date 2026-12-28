@@ -1,6 +1,7 @@
 package com.needora.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -108,7 +109,8 @@ fun ProfileScreen(
     onOpenRequests: () -> Unit = {},
     onOpenLearning: () -> Unit = {},
     onOpenActivity: () -> Unit = {},
-    onOpenQuizResult: () -> Unit = {}
+    onOpenQuizResult: () -> Unit = {},
+    onOpenSavedQuiz: ((QuizAttempt) -> Unit)? = null
 ) {
     val session = uiState.sessionInfo
     val profile = uiState.userProfile
@@ -367,7 +369,16 @@ fun ProfileScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                         uiState.recentQuizResults.take(3).forEach { attempt ->
-                            QuizAttemptSummaryRow(attempt = attempt)
+                            QuizAttemptSummaryRow(
+                                attempt = attempt,
+                                onClick = {
+                                    if (onOpenSavedQuiz != null) {
+                                        onOpenSavedQuiz(attempt)
+                                    } else {
+                                        onOpenQuizResult()
+                                    }
+                                }
+                            )
                         }
                     }
 
@@ -876,9 +887,15 @@ private fun ProfileDetailLine(
 }
 
 @Composable
-private fun QuizAttemptSummaryRow(attempt: QuizAttempt) {
+private fun QuizAttemptSummaryRow(
+    attempt: QuizAttempt,
+    onClick: () -> Unit = {}
+) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
