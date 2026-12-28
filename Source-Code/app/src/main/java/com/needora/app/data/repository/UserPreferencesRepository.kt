@@ -17,10 +17,15 @@ class UserPreferencesRepository(private val context: Context) {
 
     private object Keys {
         val DARK_THEME_OVERRIDE = booleanPreferencesKey("dark_theme_override")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     val darkThemeOverride: Flow<Boolean?> = context.needoraDataStore.data.map { prefs ->
         prefs[Keys.DARK_THEME_OVERRIDE]
+    }
+
+    val onboardingCompleted: Flow<Boolean> = context.needoraDataStore.data.map { prefs ->
+        prefs[Keys.ONBOARDING_COMPLETED] ?: false
     }
 
     suspend fun setDarkThemeOverride(enabled: Boolean?) {
@@ -30,6 +35,12 @@ class UserPreferencesRepository(private val context: Context) {
             } else {
                 prefs[Keys.DARK_THEME_OVERRIDE] = enabled
             }
+        }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.needoraDataStore.edit { prefs ->
+            prefs[Keys.ONBOARDING_COMPLETED] = completed
         }
     }
 }

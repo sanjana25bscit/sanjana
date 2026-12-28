@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -26,7 +27,8 @@ import com.needora.app.viewmodel.NeedoraUiState
 @Composable
 fun ProfileScreen(
     uiState: NeedoraUiState,
-    onSetDarkTheme: (Boolean?) -> Unit
+    onSetDarkTheme: (Boolean?) -> Unit,
+    onReplayOnboarding: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -124,6 +126,14 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onReplayOnboarding,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Replay Onboarding Tour")
+                }
             }
         }
     }

@@ -24,9 +24,16 @@ import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.needora.app.ui.navigation.NeedoraNavHost
+import com.needora.app.ui.screens.OnboardingScreen
 import com.needora.app.ui.screens.SplashScreen
 import com.needora.app.ui.theme.NeedoraTheme
 import com.needora.app.viewmodel.NeedoraViewModel
+
+private enum class LaunchDestination {
+    SPLASH,
+    ONBOARDING,
+    MAIN
+}
 
 class MainActivity : ComponentActivity() {
 
@@ -51,8 +58,14 @@ class MainActivity : ComponentActivity() {
             val darkTheme = uiState.darkThemeOverride ?: isSystemInDarkTheme()
             var showSplash by rememberSaveable { mutableStateOf(true) }
 
-            LaunchedEffect(showSplash, darkTheme) {
-                val barStyle = if (showSplash || darkTheme) {
+            val destination = when {
+                showSplash || !uiState.preferencesLoaded -> LaunchDestination.SPLASH
+                !uiState.hasCompletedOnboarding -> LaunchDestination.ONBOARDING
+                else -> LaunchDestination.MAIN
+            }
+
+            LaunchedEffect(destination, darkTheme) {
+                val barStyle = if (destination == LaunchDestination.SPLASH || darkTheme) {
                     SystemBarStyle.dark(Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -65,7 +78,7 @@ class MainActivity : ComponentActivity() {
 
             NeedoraTheme(darkTheme = darkTheme) {
                 AnimatedContent(
-                    targetState = showSplash,
+                    targetState = destination,
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(420, easing = FastOutSlowInEasing)) +
                             scaleIn(
@@ -81,19 +94,30 @@ class MainActivity : ComponentActivity() {
                             )
                     },
                     label = "launchTransition"
-                ) { isShowingSplash ->
-                    if (isShowingSplash) {
-                        SplashScreen(onFinished = { showSplash = false })
-                    } else {
-                        NeedoraNavHost(
-                            uiState = uiState,
-                            onSearchQueryChange = viewModel::updateSearchQuery,
-                            onSelectCategory = viewModel::selectCategory,
-                            onToggleBookmark = viewModel::toggleBookmark,
-                            onToggleComplete = viewModel::toggleComplete,
-                            onAddNeed = viewModel::addNeed,
-                            onSetDarkTheme = viewModel::setDarkTheme
-                        )
+                ) { target ->
+                    when (target) {
+                        LaunchDestination.SPLASH -> {
+                            SplashScreen(onFinished = { showSplash = false })
+                        }
+
+                        LaunchDestination.ONBOARDING -> {
+                            OnboardingScreen(
+                                onComplete = { viewModel.setOnboardingCompleted(true) }
+                            )
+                        }
+
+                        LaunchDestination.MAIN -> {
+                            NeedoraNavHost(
+                                uiState = uiState,
+                                onSearchQueryChange = viewModel::updateSearchQuery,
+                                onSelectCategory = viewModel::selectCategory,
+                                onToggleBookmark = viewModel::toggleBookmark,
+                                onToggleComplete = viewModel::toggleComplete,
+                                onAddNeed = viewModel::addNeed,
+                                onSetDarkTheme = viewModel::setDarkTheme,
+                                onReplayOnboarding = { viewModel.setOnboardingCompleted(false) }
+                            )
+                        }
                     }
                 }
             }

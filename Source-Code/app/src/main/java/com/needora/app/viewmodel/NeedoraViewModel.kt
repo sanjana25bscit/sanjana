@@ -19,7 +19,9 @@ data class NeedoraUiState(
     val allNeeds: List<NeedItem> = emptyList(),
     val searchQuery: String = "",
     val selectedCategory: NeedCategory = NeedCategory.ALL,
-    val darkThemeOverride: Boolean? = null
+    val darkThemeOverride: Boolean? = null,
+    val hasCompletedOnboarding: Boolean = false,
+    val preferencesLoaded: Boolean = false
 ) {
     val filteredNeeds: List<NeedItem>
         get() = allNeeds.filter { item ->
@@ -56,13 +58,16 @@ class NeedoraViewModel(
         needRepository.needs,
         searchQuery,
         selectedCategory,
-        preferencesRepository.darkThemeOverride
-    ) { needs, query, category, darkOverride ->
+        preferencesRepository.darkThemeOverride,
+        preferencesRepository.onboardingCompleted
+    ) { needs, query, category, darkOverride, onboardingDone ->
         NeedoraUiState(
             allNeeds = needs,
             searchQuery = query,
             selectedCategory = category,
-            darkThemeOverride = darkOverride
+            darkThemeOverride = darkOverride,
+            hasCompletedOnboarding = onboardingDone,
+            preferencesLoaded = true
         )
     }.stateIn(
         scope = viewModelScope,
@@ -108,6 +113,12 @@ class NeedoraViewModel(
     fun setDarkTheme(enabled: Boolean?) {
         viewModelScope.launch {
             preferencesRepository.setDarkThemeOverride(enabled)
+        }
+    }
+
+    fun setOnboardingCompleted(completed: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setOnboardingCompleted(completed)
         }
     }
 

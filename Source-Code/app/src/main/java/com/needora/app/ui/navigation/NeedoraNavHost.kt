@@ -30,7 +30,8 @@ fun NeedoraNavHost(
     onToggleBookmark: (String) -> Unit,
     onToggleComplete: (String) -> Unit,
     onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency) -> Unit,
-    onSetDarkTheme: (Boolean?) -> Unit
+    onSetDarkTheme: (Boolean?) -> Unit,
+    onReplayOnboarding: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -104,7 +105,8 @@ fun NeedoraNavHost(
             composable(NeedoraDestination.PROFILE.route) {
                 ProfileScreen(
                     uiState = uiState,
-                    onSetDarkTheme = onSetDarkTheme
+                    onSetDarkTheme = onSetDarkTheme,
+                    onReplayOnboarding = onReplayOnboarding
                 )
             }
         }
