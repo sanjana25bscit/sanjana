@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [e01c938] - 2026-12-28 22:33:37 IST
+
+- **Progression**: `ac98307` --> `b7b2de1` --> `e01c938`
+- **Old Commit Hash**: `b7b2de1`
+- **New Commit Hash**: `e01c938`
+- **Timestamp (IST)**: `2026-12-28 22:33:37 IST`
+- **Commit Message**: `test(e2e): fix saved quiz review and retake navigation with end-to-end tests`
+
+### Progression Summary
+Fixed a bug where tapping an older saved quiz attempt on SavedScreen or ProfileScreen always showed the latest attempt (or bounced away); added selectedQuizAttempt routing via onOpenSavedQuiz in NeedoraNavHost so each historical attempt opens its own exact Answer Review.
+Fixed Retake navigation on QuizResultScreen so tapping Retake clears selectedQuizAttempt and navigates reliably back to the Activities tab instead of popping back onto Saved or Profile.
+Added NeedoraEndToEndTest.kt covering all forms (Auth, Request, Profile), submission -> prioritization -> human review -> 4-step status workflow with duplicate-status guard -> Room cache round-trip -> board sorting, plus quiz scoring, answer encoding, out-of-range answer safety, and checklist round-trip.
+Verified assembleDebug (app-debug.apk, 22.70 MB) with 0 Kotlin warnings and 71/71 unit tests passing across 18 suites, and launched Needora in Android Studio.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__21-21-32.log (2,657 bytes, last written 2026-12-28 21:59:57 IST) and 2026-12-28__22-00-07.log (0 bytes, opened 22:00:07 IST).
+No new keylogger bytes were flushed to 2026-12-28__22-00-07.log during the 22:10-22:33 IST testing and verification session.
+Raw keylogger binaries (klog_main.exe) and session .log files remain untracked and excluded from staging.
+No secrets, passwords, or android/local.properties files were committed.
+
+---
+
 ## [ac98307] - 2026-12-28 22:09:23 IST
 
 - **Progression**: `d078dc8` --> `8827f3c` --> `ac98307`
