@@ -38,5 +38,17 @@ class NeedoraUiStateTest {
         assertTrue(state.bookmarkedCount >= 1)
         assertTrue(state.activeMyNeeds.isNotEmpty())
         assertTrue(state.completedMyNeeds.isEmpty())
+        assertEquals(state.allNeeds.size, state.openRequestsCount)
+        assertTrue(state.urgentRequestsCount >= 1)
+    }
+
+    @Test
+    fun urgentOnlyFilter_returnsOnlyUrgentNeeds() {
+        val state = NeedoraUiState(
+            allNeeds = NeedRepository.seedNeeds(),
+            urgentOnlyFilter = true
+        )
+        assertTrue(state.filteredNeeds.isNotEmpty())
+        assertTrue(state.filteredNeeds.all { it.urgency.name == "URGENT" })
     }
 }

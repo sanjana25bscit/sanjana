@@ -1,5 +1,7 @@
 package com.needora.app.data.repository
 
+import com.needora.app.data.model.ActivityItem
+import com.needora.app.data.model.ActivityType
 import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedItem
 import com.needora.app.data.model.NeedUrgency
@@ -14,19 +16,52 @@ class NeedRepository {
     private val _needs = MutableStateFlow(seedNeeds())
     val needs: StateFlow<List<NeedItem>> = _needs.asStateFlow()
 
+    private val _activities = MutableStateFlow(seedActivities())
+    val activities: StateFlow<List<ActivityItem>> = _activities.asStateFlow()
+
     fun toggleBookmark(id: String) {
+        var toggledTitle: String? = null
+        var nowBookmarked = false
         _needs.update { list ->
             list.map { item ->
-                if (item.id == id) item.copy(isBookmarked = !item.isBookmarked) else item
+                if (item.id == id) {
+                    toggledTitle = item.title
+                    nowBookmarked = !item.isBookmarked
+                    item.copy(isBookmarked = nowBookmarked)
+                } else {
+                    item
+                }
             }
+        }
+        toggledTitle?.let { title ->
+            prependActivity(
+                title = if (nowBookmarked) "Bookmarked request" else "Removed bookmark",
+                subtitle = title,
+                type = ActivityType.SAVED
+            )
         }
     }
 
     fun toggleComplete(id: String) {
+        var toggledTitle: String? = null
+        var nowCompleted = false
         _needs.update { list ->
             list.map { item ->
-                if (item.id == id) item.copy(isCompleted = !item.isCompleted) else item
+                if (item.id == id) {
+                    toggledTitle = item.title
+                    nowCompleted = !item.isCompleted
+                    item.copy(isCompleted = nowCompleted)
+                } else {
+                    item
+                }
             }
+        }
+        toggledTitle?.let { title ->
+            prependActivity(
+                title = if (nowCompleted) "Marked request completed" else "Reopened request",
+                subtitle = title,
+                type = if (nowCompleted) ActivityType.COMPLETED else ActivityType.UPDATE
+            )
         }
     }
 
@@ -38,11 +73,13 @@ class NeedRepository {
         budgetLabel: String,
         urgency: NeedUrgency
     ) {
+        val cleanTitle = title.trim()
+        val resolvedCategory = if (category == NeedCategory.ALL) NeedCategory.ERRANDS else category
         val newItem = NeedItem(
             id = UUID.randomUUID().toString(),
-            title = title.trim(),
+            title = cleanTitle,
             description = description.trim(),
-            category = if (category == NeedCategory.ALL) NeedCategory.ERRANDS else category,
+            category = resolvedCategory,
             neighborhood = neighborhood.trim().ifBlank { "Nearby" },
             budgetLabel = budgetLabel.trim().ifBlank { "Negotiable" },
             urgency = urgency,
@@ -50,6 +87,22 @@ class NeedRepository {
             isMine = true
         )
         _needs.update { list -> listOf(newItem) + list }
+        prependActivity(
+            title = if (urgency == NeedUrgency.URGENT) "Posted urgent request" else "Posted new request",
+            subtitle = "$cleanTitle • ${newItem.neighborhood}",
+            type = if (urgency == NeedUrgency.URGENT) ActivityType.URGENT else ActivityType.POSTED
+        )
+    }
+
+    private fun prependActivity(title: String, subtitle: String, type: ActivityType) {
+        val entry = ActivityItem(
+            id = UUID.randomUUID().toString(),
+            title = title,
+            subtitle = subtitle,
+            timeLabel = "Just now",
+            type = type
+        )
+        _activities.update { list -> (listOf(entry) + list).take(20) }
     }
 
     companion object {
@@ -115,6 +168,37 @@ class NeedRepository {
                 urgency = NeedUrgency.TODAY,
                 postedBy = "You",
                 isMine = true
+            )
+        )
+
+        fun seedActivities(): List<ActivityItem> = listOf(
+            ActivityItem(
+                id = "act-1",
+                title = "Urgent relief request posted",
+                subtitle = "Pick up urgent pharmacy parcel • Jayanagar",
+                timeLabel = "12m ago",
+                type = ActivityType.URGENT
+            ),
+            ActivityItem(
+                id = "act-2",
+                title = "Bookmarked request",
+                subtitle = "Fix Wi-Fi router dead zone • Indiranagar",
+                timeLabel = "45m ago",
+                type = ActivityType.SAVED
+            ),
+            ActivityItem(
+                id = "act-3",
+                title = "Your request is active",
+                subtitle = "Morning yoga stretch guidance • JP Nagar",
+                timeLabel = "2h ago",
+                type = ActivityType.POSTED
+            ),
+            ActivityItem(
+                id = "act-4",
+                title = "Community update",
+                subtitle = "3 helpers active in nearby neighborhoods",
+                timeLabel = "Today",
+                type = ActivityType.UPDATE
             )
         )
     }

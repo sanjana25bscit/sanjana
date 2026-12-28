@@ -1,14 +1,40 @@
 package com.needora.app.ui.navigation
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,17 +42,21 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedUrgency
+import com.needora.app.data.repository.AuthMode
 import com.needora.app.ui.screens.ExploreScreen
 import com.needora.app.ui.screens.HomeScreen
 import com.needora.app.ui.screens.ProfileScreen
 import com.needora.app.ui.screens.RequestsScreen
 import com.needora.app.viewmodel.NeedoraUiState
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NeedoraNavHost(
     uiState: NeedoraUiState,
     onSearchQueryChange: (String) -> Unit,
     onSelectCategory: (NeedCategory) -> Unit,
+    onToggleUrgentOnly: (Boolean) -> Unit,
     onToggleBookmark: (String) -> Unit,
     onToggleComplete: (String) -> Unit,
     onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency) -> Unit,
@@ -37,79 +67,223 @@ fun NeedoraNavHost(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: NeedoraDestination.HOME.route
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    var openCreateRequestOnEntry by remember { mutableStateOf(false) }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
+    fun navigateTo(destination: NeedoraDestination) {
+        navController.navigate(destination.route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Needora",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = if (uiState.sessionInfo.mode == AuthMode.DEMO_USER) {
+                            "${uiState.sessionInfo.displayName} • Demo session"
+                        } else {
+                            "Guest mode • Relief & Support"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(8.dp))
+
                 NeedoraDestination.entries.forEach { destination ->
                     val selected = currentRoute == destination.route
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+                    NavigationDrawerItem(
+                        label = {
+                            Text(
+                                if (destination == NeedoraDestination.HOME) {
+                                    "Dashboard"
+                                } else {
+                                    destination.label
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            )
                         },
+                        selected = selected,
                         icon = {
                             Icon(
-                                imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                                imageVector = if (selected) {
+                                    destination.selectedIcon
+                                } else {
+                                    destination.unselectedIcon
+                                },
                                 contentDescription = destination.label
                             )
                         },
-                        label = { Text(destination.label) }
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            navigateTo(destination)
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                     )
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(8.dp))
+
+                NavigationDrawerItem(
+                    label = { Text("Replay Onboarding") },
+                    selected = false,
+                    icon = { Icon(Icons.Rounded.Replay, contentDescription = null) },
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        onReplayOnboarding()
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                )
+                NavigationDrawerItem(
+                    label = {
+                        Text(
+                            if (uiState.sessionInfo.mode == AuthMode.GUEST) {
+                                "Sign In / Register"
+                            } else {
+                                "Sign Out (Demo)"
+                            }
+                        )
+                    },
+                    selected = false,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Logout,
+                            contentDescription = null
+                        )
+                    },
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        onSignOut()
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                )
             }
         }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = NeedoraDestination.HOME.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable(NeedoraDestination.HOME.route) {
-                HomeScreen(
-                    uiState = uiState,
-                    onSearchQueryChange = onSearchQueryChange,
-                    onSelectCategory = onSelectCategory,
-                    onToggleBookmark = onToggleBookmark
-                )
-            }
-            composable(NeedoraDestination.EXPLORE.route) {
-                ExploreScreen(
-                    uiState = uiState,
-                    onSelectCategory = { category ->
-                        onSelectCategory(category)
-                        navController.navigate(NeedoraDestination.HOME.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+    ) {
+        Scaffold(
+            topBar = {
+                if (currentRoute == NeedoraDestination.HOME.route) {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = "Needora",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Menu,
+                                    contentDescription = "Open navigation menu"
+                                )
                             }
-                            launchSingleTop = true
-                            restoreState = true
+                        },
+                        actions = {
+                            IconButton(onClick = { navigateTo(NeedoraDestination.PROFILE) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Person,
+                                    contentDescription = "Open profile"
+                                )
+                            }
                         }
+                    )
+                }
+            },
+            bottomBar = {
+                NavigationBar {
+                    NeedoraDestination.entries.forEach { destination ->
+                        val selected = currentRoute == destination.route
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navigateTo(destination) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) {
+                                        destination.selectedIcon
+                                    } else {
+                                        destination.unselectedIcon
+                                    },
+                                    contentDescription = destination.label
+                                )
+                            },
+                            label = { Text(destination.label) }
+                        )
                     }
-                )
+                }
             }
-            composable(NeedoraDestination.REQUESTS.route) {
-                RequestsScreen(
-                    activeNeeds = uiState.activeMyNeeds,
-                    completedNeeds = uiState.completedMyNeeds,
-                    onToggleComplete = onToggleComplete,
-                    onToggleBookmark = onToggleBookmark,
-                    onAddNeed = onAddNeed
-                )
-            }
-            composable(NeedoraDestination.PROFILE.route) {
-                ProfileScreen(
-                    uiState = uiState,
-                    onSetDarkTheme = onSetDarkTheme,
-                    onReplayOnboarding = onReplayOnboarding,
-                    onSignOut = onSignOut
-                )
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = NeedoraDestination.HOME.route,
+                modifier = Modifier.padding(innerPadding)
+            ) {
+                composable(NeedoraDestination.HOME.route) {
+                    HomeScreen(
+                        uiState = uiState,
+                        onSearchQueryChange = onSearchQueryChange,
+                        onSelectCategory = onSelectCategory,
+                        onToggleUrgentOnly = onToggleUrgentOnly,
+                        onToggleBookmark = onToggleBookmark,
+                        onQuickPostNeed = {
+                            openCreateRequestOnEntry = true
+                            navigateTo(NeedoraDestination.REQUESTS)
+                        },
+                        onQuickExplore = { navigateTo(NeedoraDestination.EXPLORE) },
+                        onQuickRequests = { navigateTo(NeedoraDestination.REQUESTS) }
+                    )
+                }
+                composable(NeedoraDestination.EXPLORE.route) {
+                    ExploreScreen(
+                        uiState = uiState,
+                        onSelectCategory = { category ->
+                            onSelectCategory(category)
+                            onToggleUrgentOnly(false)
+                            navigateTo(NeedoraDestination.HOME)
+                        }
+                    )
+                }
+                composable(NeedoraDestination.REQUESTS.route) {
+                    RequestsScreen(
+                        activeNeeds = uiState.activeMyNeeds,
+                        completedNeeds = uiState.completedMyNeeds,
+                        onToggleComplete = onToggleComplete,
+                        onToggleBookmark = onToggleBookmark,
+                        onAddNeed = onAddNeed,
+                        openCreateSheetInitially = openCreateRequestOnEntry,
+                        onCreateSheetConsumed = { openCreateRequestOnEntry = false }
+                    )
+                }
+                composable(NeedoraDestination.PROFILE.route) {
+                    ProfileScreen(
+                        uiState = uiState,
+                        onSetDarkTheme = onSetDarkTheme,
+                        onReplayOnboarding = onReplayOnboarding,
+                        onSignOut = onSignOut
+                    )
+                }
             }
         }
     }

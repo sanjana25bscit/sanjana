@@ -50,5 +50,25 @@ class NeedRepositoryTest {
         val after = repository.needs.value.first { it.id == target.id }
         assertEquals(!wasBookmarked, after.isBookmarked)
         assertEquals(!wasCompleted, after.isCompleted)
+        assertTrue(repository.activities.value.isNotEmpty())
+        assertEquals("Just now", repository.activities.value.first().timeLabel)
+    }
+
+    @Test
+    fun addNeed_recordsRecentActivityEntry() {
+        val repository = NeedRepository()
+        val initialActivities = repository.activities.value.size
+
+        repository.addNeed(
+            title = "Deliver food kit",
+            description = "Urgent grocery drop for elderly neighbor.",
+            category = NeedCategory.ERRANDS,
+            neighborhood = "Jayanagar",
+            budgetLabel = "Volunteer",
+            urgency = NeedUrgency.URGENT
+        )
+
+        assertTrue(repository.activities.value.size >= initialActivities + 1)
+        assertTrue(repository.activities.value.first().title.contains("urgent", ignoreCase = true))
     }
 }

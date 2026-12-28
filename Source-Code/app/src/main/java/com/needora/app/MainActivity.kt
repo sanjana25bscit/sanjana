@@ -122,6 +122,7 @@ class MainActivity : ComponentActivity() {
                                 uiState = uiState,
                                 onSearchQueryChange = viewModel::updateSearchQuery,
                                 onSelectCategory = viewModel::selectCategory,
+                                onToggleUrgentOnly = viewModel::setUrgentOnly,
                                 onToggleBookmark = viewModel::toggleBookmark,
                                 onToggleComplete = viewModel::toggleComplete,
                                 onAddNeed = viewModel::addNeed,

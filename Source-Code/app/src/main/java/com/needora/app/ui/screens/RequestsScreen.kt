@@ -27,6 +27,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,10 +48,19 @@ fun RequestsScreen(
     completedNeeds: List<NeedItem>,
     onToggleComplete: (String) -> Unit,
     onToggleBookmark: (String) -> Unit,
-    onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency) -> Unit
+    onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency) -> Unit,
+    openCreateSheetInitially: Boolean = false,
+    onCreateSheetConsumed: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showCreateSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(openCreateSheetInitially) {
+        if (openCreateSheetInitially) {
+            showCreateSheet = true
+            onCreateSheetConsumed()
+        }
+    }
 
     val visibleItems = if (selectedTab == 0) activeNeeds else completedNeeds
 

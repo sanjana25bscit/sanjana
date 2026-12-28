@@ -3,6 +3,7 @@ package com.needora.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.needora.app.data.model.ActivityItem
 import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedItem
 import com.needora.app.data.model.NeedUrgency
@@ -19,8 +20,10 @@ import kotlinx.coroutines.launch
 
 data class NeedoraUiState(
     val allNeeds: List<NeedItem> = emptyList(),
+    val recentActivities: List<ActivityItem> = emptyList(),
     val searchQuery: String = "",
     val selectedCategory: NeedCategory = NeedCategory.ALL,
+    val urgentOnlyFilter: Boolean = false,
     val darkThemeOverride: Boolean? = null,
     val hasCompletedOnboarding: Boolean = false,
     val sessionInfo: SessionInfo = SessionInfo(mode = AuthMode.SIGNED_OUT),
@@ -30,14 +33,21 @@ data class NeedoraUiState(
         get() = allNeeds.filter { item ->
             val matchesCategory = selectedCategory == NeedCategory.ALL ||
                 item.category == selectedCategory
+            val matchesUrgency = !urgentOnlyFilter || item.urgency == NeedUrgency.URGENT
             val q = searchQuery.trim().lowercase()
             val matchesQuery = q.isEmpty() ||
                 item.title.lowercase().contains(q) ||
                 item.description.lowercase().contains(q) ||
                 item.neighborhood.lowercase().contains(q) ||
                 item.category.label.lowercase().contains(q)
-            matchesCategory && matchesQuery
+            matchesCategory && matchesUrgency && matchesQuery
         }
+
+    val openRequestsCount: Int
+        get() = allNeeds.count { !it.isCompleted }
+
+    val urgentRequestsCount: Int
+        get() = allNeeds.count { !it.isCompleted && it.urgency == NeedUrgency.URGENT }
 
     val bookmarkedCount: Int
         get() = allNeeds.count { it.isBookmarked }
@@ -56,11 +66,14 @@ class NeedoraViewModel(
 
     private val searchQuery = MutableStateFlow("")
     private val selectedCategory = MutableStateFlow(NeedCategory.ALL)
+    private val urgentOnlyFilter = MutableStateFlow(false)
 
     val uiState: StateFlow<NeedoraUiState> = combine(
         needRepository.needs,
+        needRepository.activities,
         searchQuery,
         selectedCategory,
+        urgentOnlyFilter,
         preferencesRepository.darkThemeOverride,
         preferencesRepository.onboardingCompleted,
         preferencesRepository.sessionInfo
@@ -68,17 +81,22 @@ class NeedoraViewModel(
         @Suppress("UNCHECKED_CAST")
         NeedoraUiState(
             allNeeds = values[0] as List<NeedItem>,
-            searchQuery = values[1] as String,
-            selectedCategory = values[2] as NeedCategory,
-            darkThemeOverride = values[3] as Boolean?,
-            hasCompletedOnboarding = values[4] as Boolean,
-            sessionInfo = values[5] as SessionInfo,
+            recentActivities = values[1] as List<ActivityItem>,
+            searchQuery = values[2] as String,
+            selectedCategory = values[3] as NeedCategory,
+            urgentOnlyFilter = values[4] as Boolean,
+            darkThemeOverride = values[5] as Boolean?,
+            hasCompletedOnboarding = values[6] as Boolean,
+            sessionInfo = values[7] as SessionInfo,
             preferencesLoaded = true
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = NeedoraUiState(allNeeds = needRepository.needs.value)
+        initialValue = NeedoraUiState(
+            allNeeds = needRepository.needs.value,
+            recentActivities = needRepository.activities.value
+        )
     )
 
     fun updateSearchQuery(query: String) {
@@ -87,6 +105,10 @@ class NeedoraViewModel(
 
     fun selectCategory(category: NeedCategory) {
         selectedCategory.value = category
+    }
+
+    fun setUrgentOnly(enabled: Boolean) {
+        urgentOnlyFilter.value = enabled
     }
 
     fun toggleBookmark(id: String) {
