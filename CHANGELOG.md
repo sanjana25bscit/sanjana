@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [093ff54] - 2026-12-28 12:28:40 IST
+
+- **Progression**: `1b5eded` --> `fdbd6b8` --> `093ff54`
+- **Old Commit Hash**: `fdbd6b8`
+- **New Commit Hash**: `093ff54`
+- **Timestamp (IST)**: `2026-12-28 12:28:40 IST`
+- **Commit Message**: `feat(auth): add login, register UI with validation and guest access`
+
+### Progression Summary
+Added AuthScreen.kt with Sign In / Register segmented tabs, local form validation (AuthValidation.kt), Material 3 OutlinedSecureTextField password visibility toggles, and a Continue as Guest option.
+Clearly labeled the screen and Profile session text as a UI preview only (no backend authentication service is connected; passwords are never stored or transmitted).
+Persisted non-sensitive AuthMode session state (SIGNED_OUT, GUEST, DEMO_USER) in DataStore via UserPreferencesRepository, routed Splash -> Onboarding -> Auth -> Main in MainActivity, and added Sign Out / Sign In actions on ProfileScreen.
+Added AuthValidationTest.kt and verified clean debug APK build (app-debug.apk) with 0 compiler warnings and 9/9 unit tests passing.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__10-46-05.log (146 bytes), 2026-12-28__11-06-55.log (1,176 bytes), and 2026-12-28__12-00-14.log (0 bytes).
+No new keylogger bytes were written during the 12:24 IST auth UI session; all non-empty logs are from earlier windows.
+Raw keylogger binaries and session logs remain excluded from staging and untracked locally.
+No secrets, passwords, or local.properties files were committed.
+
+---
+
 ## [1b5eded] - 2026-12-28 12:16:25 IST
 
 - **Progression**: `7cd9fb8` --> `06cf882` --> `631a0cd` --> `1b5eded`
