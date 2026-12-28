@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [8b71b57] - 2026-12-28 12:55:28 IST
+
+- **Progression**: `87fd18c` --> `d3c11fd` --> `8b71b57`
+- **Old Commit Hash**: `d3c11fd`
+- **New Commit Hash**: `8b71b57`
+- **Timestamp (IST)**: `2026-12-28 12:55:28 IST`
+- **Commit Message**: `feat(board): add relief request prioritization board with filters and sorting`
+
+### Progression Summary
+Added PriorityBoardScreen.kt with interactive High, Medium, and Low priority summary tiles, search (title, description, area, category, requester, or priority word), category filter chips, Done toggle, and a 5-option sort menu (High->Low, Low->High, Title A-Z, Category A-Z, Location A-Z), rendering 3-column Kanban lanes on >=720dp screens and grouped priority sections on phones.
+Extended NeedItem.kt with High/Medium/Low priorityLabel and priorityRank metadata plus NeedPriorityFilter and NeedSortOption enums, and updated NeedCard.kt and SubmitRequestScreen.kt to display explicit priority badges across the app.
+Wired the Board destination into bottom navigation, ModalNavigationDrawer, and Dashboard quick action (NeedoraDestination.kt, NeedoraNavHost.kt, HomeScreen.kt, MainActivity.kt, NeedoraViewModel.kt).
+Added PriorityBoardTest.kt; verified clean debug APK build (app-debug.apk) with 0 warnings and 18/18 unit tests passing.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__10-46-05.log (146 bytes), 2026-12-28__11-06-55.log (1,176 bytes), and 2026-12-28__12-00-14.log (0 bytes).
+No new keylogger bytes were written during the 12:47 IST prioritization board session; all non-empty logs precede this commit.
+Raw keylogger binaries and session logs remain excluded from staging and untracked locally.
+No secrets, passwords, or local.properties files were committed.
+
+---
+
 ## [87fd18c] - 2026-12-28 12:37:37 IST
 
 - **Progression**: `2e558a8` --> `77d5558` --> `87fd18c`
