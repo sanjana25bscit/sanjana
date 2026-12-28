@@ -106,14 +106,16 @@ object PriorityAssessmentEngine {
             else -> 1 to "Brief details — reviewer may request clarification"
         }
 
-        // 4. Queue Attention (open/unstarted status check, 1–3)
+        // 4. Queue Attention (status in the request lifecycle, 1–3)
         val (queueRaw, queueSummary) = when {
-            item.status == RequestStatus.OPEN && item.submittedDateLabel.isNotBlank() ->
-                3 to "Open and awaiting assignment (submitted ${item.submittedDateLabel})"
-            item.status == RequestStatus.OPEN ->
-                2 to "Open request awaiting review"
-            item.status == RequestStatus.IN_PROGRESS ->
-                1 to "Already in progress with coordination underway"
+            item.status == RequestStatus.PENDING && item.submittedDateLabel.isNotBlank() ->
+                3 to "Pending and awaiting coordinator review (submitted ${item.submittedDateLabel})"
+            item.status == RequestStatus.PENDING ->
+                2 to "Pending request awaiting review"
+            item.status == RequestStatus.UNDER_REVIEW ->
+                2 to "Under Review — coordinator assessment in progress"
+            item.status == RequestStatus.APPROVED ->
+                1 to "Approved — helper coordination underway"
             else ->
                 1 to "Completed — retained for record transparency"
         }

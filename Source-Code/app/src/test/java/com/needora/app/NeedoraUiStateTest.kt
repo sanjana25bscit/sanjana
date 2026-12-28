@@ -37,9 +37,12 @@ class NeedoraUiStateTest {
         val state = NeedoraUiState(allNeeds = NeedRepository.seedNeeds())
         assertTrue(state.bookmarkedCount >= 1)
         assertTrue(state.activeMyNeeds.isNotEmpty())
-        assertTrue(state.completedMyNeeds.isEmpty())
-        assertEquals(state.allNeeds.size, state.openRequestsCount)
+        assertTrue(state.completedMyNeeds.isNotEmpty())
+        assertEquals(state.allNeeds.size - 1, state.openRequestsCount)
         assertTrue(state.urgentRequestsCount >= 1)
+        assertEquals(3, state.pendingCount)
+        assertEquals(1, state.underReviewCount)
+        assertEquals(1, state.approvedCount)
     }
 
     @Test

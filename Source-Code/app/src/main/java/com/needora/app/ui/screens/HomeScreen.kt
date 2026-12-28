@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Clear
@@ -73,6 +74,7 @@ fun HomeScreen(
     onQuickPostNeed: () -> Unit,
     onQuickExplore: () -> Unit,
     onQuickRequests: () -> Unit,
+    onQuickManage: () -> Unit = {},
     onOpenRequestDetails: (String) -> Unit = {}
 ) {
     val greeting = remember(uiState.sessionInfo) {
@@ -135,7 +137,8 @@ fun HomeScreen(
                         onPostNeed = onQuickPostNeed,
                         onToggleUrgent = { onToggleUrgentOnly(!uiState.urgentOnlyFilter) },
                         onExplore = onQuickExplore,
-                        onMyRequests = onQuickRequests
+                        onMyRequests = onQuickRequests,
+                        onManage = onQuickManage
                     )
                 }
             }
@@ -424,7 +427,8 @@ private fun QuickActionsRow(
     onPostNeed: () -> Unit,
     onToggleUrgent: () -> Unit,
     onExplore: () -> Unit,
-    onMyRequests: () -> Unit
+    onMyRequests: () -> Unit,
+    onManage: () -> Unit
 ) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -457,6 +461,14 @@ private fun QuickActionsRow(
                 icon = Icons.AutoMirrored.Rounded.ListAlt,
                 highlighted = false,
                 onClick = onMyRequests
+            )
+        }
+        item {
+            QuickActionButton(
+                label = "Manage Status",
+                icon = Icons.AutoMirrored.Outlined.FactCheck,
+                highlighted = false,
+                onClick = onManage
             )
         }
     }

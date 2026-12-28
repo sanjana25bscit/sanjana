@@ -27,12 +27,18 @@ class RequestDetailsTest {
         val target = repository.needs.value.first { it.id == "need-2" }
         val initialHistorySize = target.statusHistory.size
 
-        repository.updateStatus(target.id, RequestStatus.IN_PROGRESS, "Helper accepted request.")
-        val inProgress = repository.needs.value.first { it.id == target.id }
-        assertEquals(RequestStatus.IN_PROGRESS, inProgress.status)
-        assertFalse(inProgress.isCompleted)
-        assertEquals(initialHistorySize + 1, inProgress.statusHistory.size)
-        assertEquals("Helper accepted request.", inProgress.statusHistory.first().note)
+        repository.updateStatus(
+            id = target.id,
+            newStatus = RequestStatus.UNDER_REVIEW,
+            note = "Coordinator started review.",
+            changedBy = "Coordinator Priya"
+        )
+        val inReview = repository.needs.value.first { it.id == target.id }
+        assertEquals(RequestStatus.UNDER_REVIEW, inReview.status)
+        assertFalse(inReview.isCompleted)
+        assertEquals(initialHistorySize + 1, inReview.statusHistory.size)
+        assertEquals("Coordinator started review.", inReview.statusHistory.first().note)
+        assertEquals("Coordinator Priya", inReview.statusHistory.first().changedBy)
 
         repository.updateStatus(target.id, RequestStatus.COMPLETED)
         val completed = repository.needs.value.first { it.id == target.id }
@@ -55,10 +61,11 @@ class RequestDetailsTest {
         )
 
         val created = repository.needs.value.first()
-        assertEquals(RequestStatus.OPEN, created.status)
+        assertEquals(RequestStatus.PENDING, created.status)
         assertTrue(created.submittedDateLabel.isNotBlank())
         assertTrue(created.priorityReason.contains("High Priority"))
         assertEquals(1, created.statusHistory.size)
-        assertEquals(RequestStatus.OPEN, created.statusHistory.first().status)
+        assertEquals(RequestStatus.PENDING, created.statusHistory.first().status)
+        assertEquals("Sanjana", created.statusHistory.first().changedBy)
     }
 }

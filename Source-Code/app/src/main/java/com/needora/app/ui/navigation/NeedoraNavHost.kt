@@ -35,8 +35,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,12 +56,14 @@ import com.needora.app.data.model.NeedUrgency
 import com.needora.app.data.model.PriorityCriteriaConfig
 import com.needora.app.data.model.RequestStatus
 import com.needora.app.data.repository.AuthMode
+import com.needora.app.ui.components.StatusConfirmationDialog
 import com.needora.app.ui.screens.ExploreScreen
 import com.needora.app.ui.screens.HomeScreen
 import com.needora.app.ui.screens.PriorityBoardScreen
 import com.needora.app.ui.screens.PriorityCriteriaScreen
 import com.needora.app.ui.screens.ProfileScreen
 import com.needora.app.ui.screens.RequestDetailsScreen
+import com.needora.app.ui.screens.RequestManagementScreen
 import com.needora.app.ui.screens.RequestsScreen
 import com.needora.app.ui.screens.SubmitRequestScreen
 import com.needora.app.viewmodel.NeedoraUiState
@@ -85,7 +89,7 @@ fun NeedoraNavHost(
     onBoardClearFilters: () -> Unit,
     onToggleBookmark: (String) -> Unit,
     onToggleComplete: (String) -> Unit,
-    onUpdateRequestStatus: (String, RequestStatus) -> Unit = { _, _ -> },
+    onUpdateRequestStatus: (String, RequestStatus, String, String) -> Unit = { _, _, _, _ -> },
     onUpdatePriorityCriteria: (PriorityCriteriaConfig) -> Unit = {},
     onResetPriorityCriteria: () -> Unit = {},
     onRecordHumanReview: (String, NeedUrgency, NeedUrgency, String, String) -> Unit = { _, _, _, _, _ -> },
@@ -100,6 +104,22 @@ fun NeedoraNavHost(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var pendingQuickChangeId by remember { mutableStateOf<String?>(null) }
+    val reviewerName = if (uiState.sessionInfo.mode == AuthMode.DEMO_USER) {
+        uiState.sessionInfo.displayName.ifBlank { "Coordinator" }
+    } else {
+        "Coordinator"
+    }
+    val pendingQuickChangeItem = pendingQuickChangeId?.let { id ->
+        uiState.allNeeds.firstOrNull { it.id == id }
+    }
+    val pendingQuickTarget = pendingQuickChangeItem?.let { item ->
+        if (item.isCompleted) RequestStatus.PENDING else RequestStatus.COMPLETED
+    }
+
+    fun requestQuickToggleComplete(id: String) {
+        pendingQuickChangeId = id
+    }
 
     fun navigateTo(destination: NeedoraDestination) {
         navController.navigate(destination.route) {
@@ -396,6 +416,7 @@ fun NeedoraNavHost(
                         onQuickPostNeed = { openSubmitRequest() },
                         onQuickExplore = { navigateTo(NeedoraDestination.BOARD) },
                         onQuickRequests = { navigateTo(NeedoraDestination.REQUESTS) },
+                        onQuickManage = { navigateTo(NeedoraDestination.MANAGE) },
                         onOpenRequestDetails = { id -> openRequestDetails(id) }
                     )
                 }
@@ -409,7 +430,7 @@ fun NeedoraNavHost(
                         onSetIncludeCompleted = onBoardSetIncludeCompleted,
                         onClearFilters = onBoardClearFilters,
                         onToggleBookmark = onToggleBookmark,
-                        onToggleComplete = onToggleComplete,
+                        onToggleComplete = { id -> requestQuickToggleComplete(id) },
                         onOpenSubmitScreen = { openSubmitRequest() },
                         onOpenRequestDetails = { id -> openRequestDetails(id) },
                         onOpenCriteriaSettings = { openPriorityCriteria() }
@@ -438,12 +459,25 @@ fun NeedoraNavHost(
                     RequestsScreen(
                         activeNeeds = uiState.activeMyNeeds,
                         completedNeeds = uiState.completedMyNeeds,
-                        onToggleComplete = onToggleComplete,
+                        onToggleComplete = { id -> requestQuickToggleComplete(id) },
                         onToggleBookmark = onToggleBookmark,
                         onAddNeed = { title, desc, cat, area, budget, urgency ->
                             onAddNeed(title, desc, cat, area, budget, urgency, "You")
                         },
                         onOpenSubmitScreen = { openSubmitRequest() },
+                        onOpenRequestDetails = { id -> openRequestDetails(id) }
+                    )
+                }
+                composable(NeedoraDestination.MANAGE.route) {
+                    RequestManagementScreen(
+                        allNeeds = uiState.allNeeds,
+                        reviewerName = reviewerName,
+                        onUpdateStatus = { id, status, note, changedBy ->
+                            onUpdateRequestStatus(id, status, note, changedBy)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Status updated to ${status.label} • History saved")
+                            }
+                        },
                         onOpenRequestDetails = { id -> openRequestDetails(id) }
                     )
                 }
@@ -461,10 +495,10 @@ fun NeedoraNavHost(
                         } else {
                             ""
                         },
-                        onUpdateStatus = { id, status ->
-                            onUpdateRequestStatus(id, status)
+                        onUpdateStatus = { id, status, note ->
+                            onUpdateRequestStatus(id, status, note, reviewerName)
                             scope.launch {
-                                snackbarHostState.showSnackbar("Status updated to ${status.label}")
+                                snackbarHostState.showSnackbar("Status updated to ${status.label} • History saved")
                             }
                         },
                         onRecordHumanReview = { id, finalUrgency, suggested, reviewer, note ->
@@ -503,5 +537,28 @@ fun NeedoraNavHost(
                 }
             }
         }
+    }
+
+    if (pendingQuickChangeItem != null && pendingQuickTarget != null) {
+        StatusConfirmationDialog(
+            requestTitle = pendingQuickChangeItem.title,
+            currentStatus = pendingQuickChangeItem.status,
+            targetStatus = pendingQuickTarget,
+            onDismiss = { pendingQuickChangeId = null },
+            onConfirm = { note ->
+                onUpdateRequestStatus(
+                    pendingQuickChangeItem.id,
+                    pendingQuickTarget,
+                    note,
+                    reviewerName
+                )
+                pendingQuickChangeId = null
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        "Status updated to ${pendingQuickTarget.label} • History saved"
+                    )
+                }
+            }
+        )
     }
 }

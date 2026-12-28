@@ -4,16 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,14 +20,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PriorityHigh
 import androidx.compose.material.icons.outlined.VerifiedUser
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.PendingActions
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -63,17 +56,19 @@ import com.needora.app.data.model.PriorityAssessmentEngine
 import com.needora.app.data.model.PriorityCriteriaConfig
 import com.needora.app.data.model.RequestStatus
 import com.needora.app.data.model.ReviewStatus
-import com.needora.app.data.model.StatusHistoryEntry
 import com.needora.app.data.repository.NeedRepository
+import com.needora.app.ui.components.StatusConfirmationDialog
+import com.needora.app.ui.components.StatusHistoryTimeline
 import com.needora.app.ui.components.priorityAccentColor
 import com.needora.app.ui.components.priorityColors
+import com.needora.app.ui.components.statusBadgeColors
 
 @Composable
 fun RequestDetailsScreen(
     item: NeedItem?,
     criteriaConfig: PriorityCriteriaConfig = PriorityCriteriaConfig.DEFAULT,
     defaultReviewerName: String = "",
-    onUpdateStatus: (String, RequestStatus) -> Unit,
+    onUpdateStatus: (String, RequestStatus, String) -> Unit,
     onRecordHumanReview: (
         id: String,
         finalUrgency: NeedUrgency,
@@ -108,6 +103,7 @@ fun RequestDetailsScreen(
         mutableStateOf(item.reviewedBy.ifBlank { defaultReviewerName })
     }
     var reviewNote by remember(item.id) { mutableStateOf(item.reviewNote) }
+    var pendingStatus by remember(item.id) { mutableStateOf<RequestStatus?>(null) }
 
     val (priorityBg, priorityFg) = priorityColors(item.urgency)
     val priorityAccent = priorityAccentColor(item.urgency)
@@ -469,9 +465,14 @@ fun RequestDetailsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Current Status",
+                        text = "Request Status",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = item.status.guidance,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         RequestStatus.entries.forEachIndexed { index, status ->
@@ -481,20 +482,17 @@ fun RequestDetailsScreen(
                                     count = RequestStatus.entries.size
                                 ),
                                 selected = item.status == status,
-                                onClick = { onUpdateStatus(item.id, status) },
-                                label = {
-                                    Text(
-                                        text = when (status) {
-                                            RequestStatus.IN_PROGRESS -> "Active"
-                                            else -> status.label
-                                        }
-                                    )
-                                }
+                                onClick = {
+                                    if (item.status != status) {
+                                        pendingStatus = status
+                                    }
+                                },
+                                label = { Text(status.label) }
                             )
                         }
                     }
                     Text(
-                        text = "Changing status immediately updates the timeline below and records the activity on the dashboard.",
+                        text = "Selecting a new status opens a confirmation dialog with an optional note before the change is saved to history.",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -507,48 +505,27 @@ fun RequestDetailsScreen(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(16.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.History,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = "Status History (${item.statusHistory.size})",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    if (item.statusHistory.isEmpty()) {
-                        Text(
-                            text = "No status updates recorded yet.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        Column {
-                            item.statusHistory.forEachIndexed { index, entry ->
-                                StatusTimelineRow(
-                                    entry = entry,
-                                    isFirst = index == 0,
-                                    isLast = index == item.statusHistory.lastIndex
-                                )
-                            }
-                        }
-                    }
+                    StatusHistoryTimeline(history = item.statusHistory)
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    pendingStatus?.let { target ->
+        StatusConfirmationDialog(
+            requestTitle = item.title,
+            currentStatus = item.status,
+            targetStatus = target,
+            onDismiss = { pendingStatus = null },
+            onConfirm = { note ->
+                onUpdateStatus(item.id, target, note)
+                pendingStatus = null
+            }
+        )
     }
 }
 
@@ -626,86 +603,6 @@ private fun DetailInfoRow(
 }
 
 @Composable
-private fun StatusTimelineRow(
-    entry: StatusHistoryEntry,
-    isFirst: Boolean,
-    isLast: Boolean
-) {
-    val (accentColor, icon) = when (entry.status) {
-        RequestStatus.OPEN -> MaterialTheme.colorScheme.primary to Icons.Rounded.RadioButtonUnchecked
-        RequestStatus.IN_PROGRESS -> MaterialTheme.colorScheme.secondary to Icons.Rounded.PendingActions
-        RequestStatus.COMPLETED -> MaterialTheme.colorScheme.primary to Icons.Rounded.CheckCircle
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxHeight()
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(24.dp)
-                    .background(
-                        color = if (isFirst) accentColor.copy(alpha = 0.18f) else Color.Transparent,
-                        shape = CircleShape
-                    )
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-            if (!isLast) {
-                Box(
-                    modifier = Modifier
-                        .width(2.dp)
-                        .weight(1f)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(bottom = if (isLast) 0.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = entry.status.label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isFirst) accentColor else MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = entry.timestampLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                text = entry.note,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
 private fun DetailPill(
     text: String,
     containerColor: Color,
@@ -726,12 +623,3 @@ private fun DetailPill(
     }
 }
 
-@Composable
-private fun statusBadgeColors(status: RequestStatus): Pair<Color, Color> = when (status) {
-    RequestStatus.OPEN ->
-        MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
-    RequestStatus.IN_PROGRESS ->
-        MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-    RequestStatus.COMPLETED ->
-        MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-}

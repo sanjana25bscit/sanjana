@@ -48,24 +48,25 @@ class NeedRepository {
         }
     }
 
-    fun updateStatus(id: String, newStatus: RequestStatus, note: String = "") {
+    fun updateStatus(
+        id: String,
+        newStatus: RequestStatus,
+        note: String = "",
+        changedBy: String = "Coordinator"
+    ) {
         var updatedTitle: String? = null
         val timestamp = formatNow()
+        val actor = changedBy.trim().ifBlank { "Coordinator" }
         _needs.update { list ->
             list.map { item ->
                 if (item.id == id && item.status != newStatus) {
                     updatedTitle = item.title
-                    val resolvedNote = note.ifBlank {
-                        when (newStatus) {
-                            RequestStatus.OPEN -> "Request reopened and awaiting support."
-                            RequestStatus.IN_PROGRESS -> "Marked in progress — helper coordination underway."
-                            RequestStatus.COMPLETED -> "Request completed and closed."
-                        }
-                    }
+                    val resolvedNote = note.trim().ifBlank { defaultStatusNote(newStatus) }
                     val entry = StatusHistoryEntry(
                         status = newStatus,
                         timestampLabel = timestamp,
-                        note = resolvedNote
+                        note = resolvedNote,
+                        changedBy = actor
                     )
                     item.copy(
                         status = newStatus,
@@ -79,13 +80,14 @@ class NeedRepository {
         }
         updatedTitle?.let { title ->
             val activityTitle = when (newStatus) {
-                RequestStatus.OPEN -> "Reopened request"
-                RequestStatus.IN_PROGRESS -> "Request marked in progress"
+                RequestStatus.PENDING -> "Reopened request as Pending"
+                RequestStatus.UNDER_REVIEW -> "Request moved Under Review"
+                RequestStatus.APPROVED -> "Request approved"
                 RequestStatus.COMPLETED -> "Marked request completed"
             }
             prependActivity(
                 title = activityTitle,
-                subtitle = title,
+                subtitle = "$title • by $actor",
                 type = if (newStatus == RequestStatus.COMPLETED) {
                     ActivityType.COMPLETED
                 } else {
@@ -95,10 +97,10 @@ class NeedRepository {
         }
     }
 
-    fun toggleComplete(id: String) {
+    fun toggleComplete(id: String, changedBy: String = "Coordinator") {
         val current = _needs.value.firstOrNull { it.id == id } ?: return
-        val nextStatus = if (current.isCompleted) RequestStatus.OPEN else RequestStatus.COMPLETED
-        updateStatus(id, nextStatus)
+        val nextStatus = if (current.isCompleted) RequestStatus.PENDING else RequestStatus.COMPLETED
+        updateStatus(id, nextStatus, changedBy = changedBy)
     }
 
     fun recordHumanReview(
@@ -133,7 +135,8 @@ class NeedRepository {
                     val historyEntry = StatusHistoryEntry(
                         status = item.status,
                         timestampLabel = timestamp,
-                        note = "Human review ($cleanReviewer): $decisionLabel.$noteSuffix"
+                        note = "Human review ($cleanReviewer): $decisionLabel.$noteSuffix",
+                        changedBy = cleanReviewer
                     )
                     item.copy(
                         urgency = finalUrgency,
@@ -184,14 +187,15 @@ class NeedRepository {
             urgency = urgency,
             postedBy = cleanRequester,
             isMine = true,
-            status = RequestStatus.OPEN,
+            status = RequestStatus.PENDING,
             priorityReason = resolvedReason,
             submittedDateLabel = submittedAt,
             statusHistory = listOf(
                 StatusHistoryEntry(
-                    status = RequestStatus.OPEN,
+                    status = RequestStatus.PENDING,
                     timestampLabel = submittedAt,
-                    note = "Submitted by $cleanRequester (${urgency.priorityLabel} Priority)."
+                    note = "Submitted by $cleanRequester (${urgency.priorityLabel} Priority).",
+                    changedBy = cleanRequester
                 )
             )
         )
@@ -229,6 +233,13 @@ class NeedRepository {
                 "Assigned Low Priority — helpful support with a flexible schedule over the coming days."
         }
 
+        fun defaultStatusNote(status: RequestStatus): String = when (status) {
+            RequestStatus.PENDING -> "Reopened as Pending and awaiting coordinator review."
+            RequestStatus.UNDER_REVIEW -> "Moved Under Review — coordinator is assessing details and support."
+            RequestStatus.APPROVED -> "Approved for support — ready for helper assignment."
+            RequestStatus.COMPLETED -> "Marked Completed and closed after confirmation."
+        }
+
         fun seedNeeds(): List<NeedItem> = listOf(
             NeedItem(
                 id = "need-1",
@@ -240,19 +251,21 @@ class NeedRepository {
                 urgency = NeedUrgency.TODAY,
                 isBookmarked = true,
                 postedBy = "Ananya R.",
-                status = RequestStatus.IN_PROGRESS,
+                status = RequestStatus.UNDER_REVIEW,
                 priorityReason = "Same-day connectivity issue affecting remote work calls; assigned Medium Priority.",
                 submittedDateLabel = "28 Dec 2026, 09:15 AM",
                 statusHistory = listOf(
                     StatusHistoryEntry(
-                        status = RequestStatus.IN_PROGRESS,
+                        status = RequestStatus.UNDER_REVIEW,
                         timestampLabel = "28 Dec 2026, 10:05 AM",
-                        note = "Local tech helper confirmed availability for afternoon visit."
+                        note = "Local tech helper confirmed availability for afternoon visit.",
+                        changedBy = "Coordinator Priya"
                     ),
                     StatusHistoryEntry(
-                        status = RequestStatus.OPEN,
+                        status = RequestStatus.PENDING,
                         timestampLabel = "28 Dec 2026, 09:15 AM",
-                        note = "Submitted by Ananya R. (Medium Priority)."
+                        note = "Submitted by Ananya R. (Medium Priority).",
+                        changedBy = "Ananya R."
                     )
                 )
             ),
@@ -265,14 +278,15 @@ class NeedRepository {
                 budgetLabel = "₹850",
                 urgency = NeedUrgency.FLEXIBLE,
                 postedBy = "Rohan M.",
-                status = RequestStatus.OPEN,
+                status = RequestStatus.PENDING,
                 priorityReason = "Non-urgent home setup with flexible timing over the weekend; assigned Low Priority.",
                 submittedDateLabel = "27 Dec 2026, 04:40 PM",
                 statusHistory = listOf(
                     StatusHistoryEntry(
-                        status = RequestStatus.OPEN,
+                        status = RequestStatus.PENDING,
                         timestampLabel = "27 Dec 2026, 04:40 PM",
-                        note = "Submitted by Rohan M. (Low Priority)."
+                        note = "Submitted by Rohan M. (Low Priority).",
+                        changedBy = "Rohan M."
                     )
                 )
             ),
@@ -284,15 +298,36 @@ class NeedRepository {
                 neighborhood = "HSR Layout",
                 budgetLabel = "₹700/hr",
                 urgency = NeedUrgency.FLEXIBLE,
-                postedBy = "Meera K.",
-                status = RequestStatus.OPEN,
+                isCompleted = true,
+                postedBy = "You",
+                isMine = true,
+                status = RequestStatus.COMPLETED,
                 priorityReason = "Scheduled learning support requested for the weekend; assigned Low Priority.",
                 submittedDateLabel = "26 Dec 2026, 06:20 PM",
                 statusHistory = listOf(
                     StatusHistoryEntry(
-                        status = RequestStatus.OPEN,
+                        status = RequestStatus.COMPLETED,
+                        timestampLabel = "27 Dec 2026, 05:10 PM",
+                        note = "Session delivered and confirmed by requester.",
+                        changedBy = "Coordinator Priya"
+                    ),
+                    StatusHistoryEntry(
+                        status = RequestStatus.APPROVED,
+                        timestampLabel = "26 Dec 2026, 07:05 PM",
+                        note = "Volunteer tutor matched for weekend slot.",
+                        changedBy = "Coordinator Priya"
+                    ),
+                    StatusHistoryEntry(
+                        status = RequestStatus.UNDER_REVIEW,
+                        timestampLabel = "26 Dec 2026, 06:45 PM",
+                        note = "Details checked and roadmap shared.",
+                        changedBy = "Coordinator Priya"
+                    ),
+                    StatusHistoryEntry(
+                        status = RequestStatus.PENDING,
                         timestampLabel = "26 Dec 2026, 06:20 PM",
-                        note = "Submitted by Meera K. (Low Priority)."
+                        note = "Submitted by You (Low Priority).",
+                        changedBy = "You"
                     )
                 )
             ),
@@ -305,19 +340,27 @@ class NeedRepository {
                 budgetLabel = "₹250",
                 urgency = NeedUrgency.URGENT,
                 postedBy = "Vikram S.",
-                status = RequestStatus.OPEN,
+                status = RequestStatus.APPROVED,
                 priorityReason = "Time-critical medical prescription pickup required before clinic closes at 7 PM; assigned High Priority.",
                 submittedDateLabel = "28 Dec 2026, 11:30 AM",
                 statusHistory = listOf(
                     StatusHistoryEntry(
-                        status = RequestStatus.OPEN,
-                        timestampLabel = "28 Dec 2026, 11:42 AM",
-                        note = "Flagged as High Priority for nearby volunteer visibility."
+                        status = RequestStatus.APPROVED,
+                        timestampLabel = "28 Dec 2026, 11:52 AM",
+                        note = "Approved for same-day pickup; volunteer assigned.",
+                        changedBy = "Coordinator Priya"
                     ),
                     StatusHistoryEntry(
-                        status = RequestStatus.OPEN,
+                        status = RequestStatus.UNDER_REVIEW,
+                        timestampLabel = "28 Dec 2026, 11:42 AM",
+                        note = "Flagged as High Priority for nearby volunteer visibility.",
+                        changedBy = "Coordinator Priya"
+                    ),
+                    StatusHistoryEntry(
+                        status = RequestStatus.PENDING,
                         timestampLabel = "28 Dec 2026, 11:30 AM",
-                        note = "Submitted by Vikram S. (High Priority)."
+                        note = "Submitted by Vikram S. (High Priority).",
+                        changedBy = "Vikram S."
                     )
                 )
             ),
@@ -330,14 +373,15 @@ class NeedRepository {
                 budgetLabel = "₹1,500",
                 urgency = NeedUrgency.FLEXIBLE,
                 postedBy = "Nisha T.",
-                status = RequestStatus.OPEN,
+                status = RequestStatus.PENDING,
                 priorityReason = "Creative photography request with no immediate deadline; assigned Low Priority.",
                 submittedDateLabel = "25 Dec 2026, 02:10 PM",
                 statusHistory = listOf(
                     StatusHistoryEntry(
-                        status = RequestStatus.OPEN,
+                        status = RequestStatus.PENDING,
                         timestampLabel = "25 Dec 2026, 02:10 PM",
-                        note = "Submitted by Nisha T. (Low Priority)."
+                        note = "Submitted by Nisha T. (Low Priority).",
+                        changedBy = "Nisha T."
                     )
                 )
             ),
@@ -351,14 +395,15 @@ class NeedRepository {
                 urgency = NeedUrgency.TODAY,
                 postedBy = "You",
                 isMine = true,
-                status = RequestStatus.OPEN,
+                status = RequestStatus.PENDING,
                 priorityReason = "Planned for today's morning wellness routine; assigned Medium Priority.",
                 submittedDateLabel = "28 Dec 2026, 07:50 AM",
                 statusHistory = listOf(
                     StatusHistoryEntry(
-                        status = RequestStatus.OPEN,
+                        status = RequestStatus.PENDING,
                         timestampLabel = "28 Dec 2026, 07:50 AM",
-                        note = "Submitted by You (Medium Priority)."
+                        note = "Submitted by You (Medium Priority).",
+                        changedBy = "You"
                     )
                 )
             )

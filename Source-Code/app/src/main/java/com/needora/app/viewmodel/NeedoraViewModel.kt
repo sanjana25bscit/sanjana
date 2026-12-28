@@ -124,6 +124,15 @@ data class NeedoraUiState(
     val bookmarkedCount: Int
         get() = allNeeds.count { it.isBookmarked }
 
+    val pendingCount: Int
+        get() = allNeeds.count { it.status == RequestStatus.PENDING }
+
+    val underReviewCount: Int
+        get() = allNeeds.count { it.status == RequestStatus.UNDER_REVIEW }
+
+    val approvedCount: Int
+        get() = allNeeds.count { it.status == RequestStatus.APPROVED }
+
     val activeMyNeeds: List<NeedItem>
         get() = allNeeds.filter { it.isMine && !it.isCompleted }
 
@@ -229,12 +238,17 @@ class NeedoraViewModel(
         needRepository.toggleBookmark(id)
     }
 
-    fun toggleComplete(id: String) {
-        needRepository.toggleComplete(id)
+    fun toggleComplete(id: String, changedBy: String = "Coordinator") {
+        needRepository.toggleComplete(id, changedBy)
     }
 
-    fun updateRequestStatus(id: String, status: RequestStatus, note: String = "") {
-        needRepository.updateStatus(id, status, note)
+    fun updateRequestStatus(
+        id: String,
+        status: RequestStatus,
+        note: String = "",
+        changedBy: String = "Coordinator"
+    ) {
+        needRepository.updateStatus(id, status, note, changedBy)
     }
 
     fun updatePriorityCriteria(config: PriorityCriteriaConfig) {

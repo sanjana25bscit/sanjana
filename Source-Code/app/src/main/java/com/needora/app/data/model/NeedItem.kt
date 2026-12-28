@@ -20,16 +20,57 @@ enum class NeedUrgency(
     URGENT(label = "Urgent", priorityLabel = "High", priorityRank = 3)
 }
 
-enum class RequestStatus(val label: String) {
-    OPEN("Open"),
-    IN_PROGRESS("In Progress"),
-    COMPLETED("Completed")
+enum class RequestStatus(
+    val label: String,
+    val step: Int,
+    val guidance: String
+) {
+    PENDING(
+        label = "Pending",
+        step = 1,
+        guidance = "Submitted and waiting to be picked up for review."
+    ),
+    UNDER_REVIEW(
+        label = "Under Review",
+        step = 2,
+        guidance = "A coordinator is checking details, priority, and assigned support."
+    ),
+    APPROVED(
+        label = "Approved",
+        step = 3,
+        guidance = "Approved for support and ready for helper coordination."
+    ),
+    COMPLETED(
+        label = "Completed",
+        step = 4,
+        guidance = "Support delivered and the request is closed."
+    )
+}
+
+object RequestStatusFlow {
+    fun nextStatus(current: RequestStatus): RequestStatus? = when (current) {
+        RequestStatus.PENDING -> RequestStatus.UNDER_REVIEW
+        RequestStatus.UNDER_REVIEW -> RequestStatus.APPROVED
+        RequestStatus.APPROVED -> RequestStatus.COMPLETED
+        RequestStatus.COMPLETED -> null
+    }
+
+    fun actionLabel(target: RequestStatus): String = when (target) {
+        RequestStatus.PENDING -> "Reopen as Pending"
+        RequestStatus.UNDER_REVIEW -> "Start Review"
+        RequestStatus.APPROVED -> "Approve Request"
+        RequestStatus.COMPLETED -> "Mark Completed"
+    }
+
+    fun counts(items: List<NeedItem>): Map<RequestStatus, Int> =
+        RequestStatus.entries.associateWith { status -> items.count { it.status == status } }
 }
 
 data class StatusHistoryEntry(
     val status: RequestStatus,
     val timestampLabel: String,
-    val note: String
+    val note: String,
+    val changedBy: String = "Coordinator"
 )
 
 enum class NeedPriorityFilter(val label: String) {
@@ -59,7 +100,7 @@ data class NeedItem(
     val isCompleted: Boolean = false,
     val postedBy: String = "You",
     val isMine: Boolean = false,
-    val status: RequestStatus = if (isCompleted) RequestStatus.COMPLETED else RequestStatus.OPEN,
+    val status: RequestStatus = if (isCompleted) RequestStatus.COMPLETED else RequestStatus.PENDING,
     val priorityReason: String = "",
     val submittedDateLabel: String = "",
     val statusHistory: List<StatusHistoryEntry> = emptyList(),

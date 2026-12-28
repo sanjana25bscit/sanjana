@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
                                 onBoardSetIncludeCompleted = viewModel::setBoardIncludeCompleted,
                                 onBoardClearFilters = viewModel::clearBoardFilters,
                                 onToggleBookmark = viewModel::toggleBookmark,
-                                onToggleComplete = viewModel::toggleComplete,
+                                onToggleComplete = { id -> viewModel.toggleComplete(id) },
                                 onUpdateRequestStatus = viewModel::updateRequestStatus,
                                 onUpdatePriorityCriteria = viewModel::updatePriorityCriteria,
                                 onResetPriorityCriteria = viewModel::resetPriorityCriteria,
