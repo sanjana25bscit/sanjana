@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [47eaca7] - 2026-12-28 21:28:33 IST
+
+- **Progression**: `c7d6553` --> `2bedbe8` --> `47eaca7`
+- **Old Commit Hash**: `2bedbe8`
+- **New Commit Hash**: `47eaca7`
+- **Timestamp (IST)**: `2026-12-28 21:28:33 IST`
+- **Commit Message**: `feat(profile): add editable profile, activity history, saved progress, and logout confirmation`
+
+### Progression Summary
+Added UserProfile.kt (MemberRole, initials, and ProfileValidation) with DataStore persistence in UserPreferencesRepository.kt so display name, email, phone, neighborhood, role, and bio are saved locally on the device (and profile updates are recorded in Room activity history).
+Upgraded ProfileScreen.kt with a teal hero avatar header, an Edit Profile bottom sheet with real-time validation, Room-backed Saved Progress (stats, checklist progress bar, recent quiz attempts, and quick navigation chips), filterable and expandable Activity History, appearance switcher, replay onboarding, and a Log Out / Sign In confirmation dialog.
+Included the pending Notification Center feature files in the working tree (NotificationItem.kt, NotificationRepository.kt, NotificationCenterScreen.kt, Room notifications table, badge/drawer/navigation wiring, and SavedProgressTest updates) and updated InteractiveActivityTest.kt to reflect all 9 destinations (6 bottom-bar, 3 drawer/top-bar).
+Added ProfileValidationTest.kt; verified clean debug APK build (app-debug.apk, 22.19 MB) with 0 Kotlin warnings and 55/55 unit tests passing across 13 test suites.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__21-21-32.log (0 bytes, opened 2026-12-28 21:21:32 IST) for the current session, preceded by 2026-12-28__20-00-49.log (212 bytes, last written 20:15:04 IST) and 2026-12-28__19-05-06.log (1,402 bytes, last written 19:59:44 IST).
+No new keylogger bytes were flushed to 2026-12-28__21-21-32.log during the 21:24-21:28 IST profile implementation session.
+Raw keylogger binaries (klog_main.exe) and session .log files remain untracked and excluded from staging.
+No secrets, passwords, or android/local.properties files were committed.
+
+---
+
 ## [c7d6553] - 2026-12-28 19:57:15 IST
 
 - **Progression**: `2fca54e` --> `c27ed39` --> `c7d6553`
