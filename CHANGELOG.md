@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [316f8a0] - 2026-12-28 21:56:46 IST
+
+- **Progression**: `4ecaee8` --> `94852f2` --> `316f8a0`
+- **Old Commit Hash**: `94852f2`
+- **New Commit Hash**: `316f8a0`
+- **Timestamp (IST)**: `2026-12-28 21:56:46 IST`
+- **Commit Message**: `feat(offline): add Room request caching, connectivity observer, and offline status UI`
+
+### Progression Summary
+Upgraded NeedoraDatabase to version 3 with MIGRATION_2_3 and a new cached_requests table (CachedRequestEntity, DAO queries, and full NeedItem/StatusHistoryEntry encode/decode mappers in SavedProgressRepository) so saved requests, completed activities, bookmarks, and status timelines persist offline in Room.
+Added ConnectivityObserver (using ConnectivityManager + ACCESS_NETWORK_STATE in AndroidManifest.xml) and OfflinePolicy clearly listing features available offline vs. online features unavailable without a remote backend.
+Wired cache hydration, live write-through persistence, and connectivity state through NeedRepository, NeedoraApp, NeedoraViewModel, and MainActivity; added an animated OfflineStatusBanner in NeedoraNavHost and an OfflineCapabilityCard on SavedScreen with a connection re-check action.
+Added OfflineSupportTest.kt and updated FakeSavedProgressDao in SavedProgressTest.kt; verified clean debug APK build (app-debug.apk, 22.69 MB) with 0 Kotlin warnings and 64/64 unit tests passing across 16 test suites.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__21-21-32.log (0 bytes, opened 2026-12-28 21:21:32 IST) for the current session, preceded by 2026-12-28__20-00-49.log (212 bytes, last written 20:15:04 IST) and 2026-12-28__19-05-06.log (1,402 bytes, last written 19:59:44 IST).
+No new keylogger bytes were flushed to 2026-12-28__21-21-32.log during the 21:41-21:56 IST offline-first implementation session.
+Raw keylogger binaries (klog_main.exe) and session .log files remain untracked and excluded from staging.
+No secrets, passwords, or android/local.properties files were committed.
+
+---
+
 ## [4ecaee8] - 2026-12-28 21:39:27 IST
 
 - **Progression**: `221bff4` --> `84a0a81` --> `4ecaee8`
