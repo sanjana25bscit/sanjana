@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [f086043] - 2026-12-28 19:06:53 IST
+
+- **Progression**: `c315a14` --> `44c4215` --> `f086043`
+- **Old Commit Hash**: `c315a14`
+- **New Commit Hash**: `f086043`
+- **Timestamp (IST)**: `2026-12-28 19:06:53 IST`
+- **Commit Message**: `feat(requests): add request management with status workflow and confirmation dialogs`
+
+### Progression Summary
+Replaced request statuses with a 4-step lifecycle — Pending, Under Review, Approved, Completed — plus RequestStatusFlow transition guidance, status counts, and richer StatusHistoryEntry timestamps, notes, and actor names.
+Added RequestManagementScreen.kt (status summary tiles, filter chips, workflow action buttons, progress stepper, expandable history timeline) and reusable StatusConfirmationDialog.kt / StatusHistoryTimeline components in ui/components; wired a new Manage destination, bottom navigation tab, drawer item, and dashboard quick action.
+Updated NeedRepository, NeedoraViewModel, PriorityAssessment, and RequestDetailsScreen so every status change requires confirmation with an optional note, appends a dated history entry, logs dashboard activity, and supports reopening completed requests; seeded all four statuses with full history.
+Added RequestManagementTest.kt and refreshed existing tests; verified clean debug APK build (app-debug.apk) with 0 Kotlin warnings and 31/31 unit tests passing.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__19-05-06.log (108 bytes, last written 2026-12-28 19:05:08 IST) as the newest session file, preceded by 2026-12-28__18-59-03.log (290 bytes) and 2026-12-28__15-00-41.log (351 bytes).
+Earlier local logs and the generated klog_main.exe remain untracked and excluded from staging; no new keylogger bytes were flushed to the newest log during the 19:06 IST commit.
+No secrets, passwords, or android/local.properties files were committed.
+
+---
+
 ## [c315a14] - 2026-12-28 13:08:33 IST
 
 - **Progression**: `667b854` --> `be90137` --> `c315a14`
