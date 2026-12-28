@@ -46,23 +46,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.needora.app.data.model.ActivityCategory
 import com.needora.app.data.model.ActivityLibrary
+import com.needora.app.data.model.QuizAttempt
 import com.needora.app.data.model.QuizQuestion
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun InteractiveActivityScreen(
+    lastAttempt: QuizAttempt? = null,
+    onFinish: (QuizAttempt) -> Unit = {},
+    onViewResults: () -> Unit = {},
     onOpenLearning: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedCategory by remember { mutableStateOf<ActivityCategory?>(null) }
     var currentIndex by remember { mutableStateOf(0) }
     var answers by remember { mutableStateOf(emptyMap<String, Int>()) }
-    var showSummary by remember { mutableStateOf(false) }
 
     val activeQuestions = ActivityLibrary.questionsFor(selectedCategory)
     val currentQuestion = activeQuestions.getOrNull(currentIndex)
-    val result = ActivityLibrary.score(answers, selectedCategory)
-    val answeredCurrent = currentQuestion?.let { it.id in answers } == true
-    val progress = if (showSummary || activeQuestions.isEmpty()) {
+    val progress = if (activeQuestions.isEmpty()) {
         1f
     } else {
         (currentIndex + 1).toFloat() / activeQuestions.size.toFloat()
@@ -72,7 +76,6 @@ fun InteractiveActivityScreen(
         selectedCategory = category
         currentIndex = 0
         answers = emptyMap()
-        showSummary = false
     }
 
     fun chooseOption(question: QuizQuestion, optionIndex: Int) {
@@ -82,16 +85,18 @@ fun InteractiveActivityScreen(
 
     fun goNext() {
         if (currentIndex + 1 >= activeQuestions.size) {
-            showSummary = true
+            val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
+            onFinish(
+                ActivityLibrary.buildAttempt(
+                    answers = answers,
+                    category = selectedCategory,
+                    completedAt = timestamp,
+                    isFinalized = true
+                )
+            )
         } else {
             currentIndex += 1
         }
-    }
-
-    fun retake() {
-        currentIndex = 0
-        answers = emptyMap()
-        showSummary = false
     }
 
     Box(
@@ -135,6 +140,45 @@ fun InteractiveActivityScreen(
                 }
             }
 
+            if (lastAttempt != null && lastAttempt.isFinalized) {
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onViewResults),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${lastAttempt.completionStatus.label} • ${lastAttempt.result.percentage}%",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    text = "Tap to review your saved score and explanations.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
@@ -162,7 +206,7 @@ fun InteractiveActivityScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (showSummary) "Your Score" else "Progress",
+                            text = "Progress",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -183,112 +227,12 @@ fun InteractiveActivityScreen(
                 }
             }
 
-            if (showSummary || currentQuestion == null) {
+            if (currentQuestion == null) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = "${result.percentage}%",
-                                style = MaterialTheme.typography.displayMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = "${result.correctCount} correct out of ${result.totalQuestions}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = result.headline,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = "Pass mark: ${ActivityLibrary.PASS_MARK_PERCENT}%",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                text = "Score by Topic",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            HorizontalDivider()
-                            result.categoryScores.forEach { (category, score) ->
-                                if (score.total > 0) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text(
-                                                text = category.label,
-                                                style = MaterialTheme.typography.bodyMedium
-                                            )
-                                            Text(
-                                                text = "${score.correct} / ${score.total} (${score.percentage}%)",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        LinearProgressIndicator(
-                                            progress = { score.percentage / 100f },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(5.dp),
-                                            color = MaterialTheme.colorScheme.primary,
-                                            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { retake() },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Try Again")
-                        }
-                        Button(
-                            onClick = onOpenLearning,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Study Guides")
-                        }
-                    }
+                    Text(
+                        text = "No questions available for this topic.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             } else {
                 val chosen = answers[currentQuestion.id]
@@ -418,7 +362,7 @@ fun InteractiveActivityScreen(
                                 ) {
                                     Text(
                                         if (currentIndex + 1 >= activeQuestions.size) {
-                                            "See My Score"
+                                            "See My Results"
                                         } else {
                                             "Next Question"
                                         }

@@ -49,11 +49,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.needora.app.data.model.ActivityLibrary
 import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedPriorityFilter
 import com.needora.app.data.model.NeedSortOption
 import com.needora.app.data.model.NeedUrgency
 import com.needora.app.data.model.PriorityCriteriaConfig
+import com.needora.app.data.model.QuizAttempt
 import com.needora.app.data.model.RequestStatus
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.ui.components.StatusConfirmationDialog
@@ -62,6 +64,7 @@ import com.needora.app.ui.screens.HomeScreen
 import com.needora.app.ui.screens.InteractiveActivityScreen
 import com.needora.app.ui.screens.LearningAwarenessScreen
 import com.needora.app.ui.screens.PriorityBoardScreen
+import com.needora.app.ui.screens.QuizResultScreen
 import com.needora.app.ui.screens.PriorityCriteriaScreen
 import com.needora.app.ui.screens.ProfileScreen
 import com.needora.app.ui.screens.RequestDetailsScreen
@@ -74,6 +77,7 @@ import kotlinx.coroutines.launch
 private const val SUBMIT_REQUEST_ROUTE = "submit_request"
 private const val PRIORITY_CRITERIA_ROUTE = "priority_criteria"
 private const val REQUEST_DETAILS_ROUTE = "request_details/{requestId}"
+private const val QUIZ_RESULT_ROUTE = "quiz_result"
 private fun requestDetailsRoute(requestId: String) = "request_details/$requestId"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,7 +102,10 @@ fun NeedoraNavHost(
     onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency, String) -> Unit,
     onSetDarkTheme: (Boolean?) -> Unit,
     onReplayOnboarding: () -> Unit = {},
-    onSignOut: () -> Unit = {}
+    onSignOut: () -> Unit = {},
+    lastQuizAttempt: QuizAttempt? = null,
+    onSaveQuizAttempt: (QuizAttempt) -> Unit = {},
+    onClearQuizAttempt: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -151,10 +158,17 @@ fun NeedoraNavHost(
         }
     }
 
+    fun openQuizResult() {
+        navController.navigate(QUIZ_RESULT_ROUTE) {
+            launchSingleTop = true
+        }
+    }
+
     val isSubmitRoute = currentRoute == SUBMIT_REQUEST_ROUTE
     val isDetailsRoute = currentRoute == REQUEST_DETAILS_ROUTE
     val isCriteriaRoute = currentRoute == PRIORITY_CRITERIA_ROUTE
-    val isSubScreen = isSubmitRoute || isDetailsRoute || isCriteriaRoute
+    val isQuizResultRoute = currentRoute == QUIZ_RESULT_ROUTE
+    val isSubScreen = isSubmitRoute || isDetailsRoute || isCriteriaRoute || isQuizResultRoute
     val detailRequestId = if (isDetailsRoute) {
         backStackEntry?.arguments?.getString("requestId")
     } else {
@@ -202,7 +216,11 @@ fun NeedoraNavHost(
                                     NeedoraDestination.HOME -> "Dashboard"
                                     NeedoraDestination.BOARD -> "Prioritization Board"
                                     NeedoraDestination.LEARN -> "Learning & Awareness"
-                                    NeedoraDestination.ACTIVITY -> "Interactive Activity"
+                                    NeedoraDestination.ACTIVITY -> if (lastQuizAttempt?.isFinalized == true) {
+                                        "Activity • Completed"
+                                    } else {
+                                        "Interactive Activity"
+                                    }
                                     else -> destination.label
                                 }
                             )
@@ -371,6 +389,20 @@ fun NeedoraNavHost(
                         )
                     }
 
+                    QUIZ_RESULT_ROUTE -> {
+                        TopAppBar(
+                            title = { Text("Activity Result") },
+                            navigationIcon = {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = "Back"
+                                    )
+                                }
+                            }
+                        )
+                    }
+
                     REQUEST_DETAILS_ROUTE -> {
                         TopAppBar(
                             title = { Text("Request Details") },
@@ -449,6 +481,7 @@ fun NeedoraNavHost(
                         onQuickManage = { navigateTo(NeedoraDestination.MANAGE) },
                         onQuickLearn = { navigateTo(NeedoraDestination.LEARN) },
                         onQuickActivity = { navigateTo(NeedoraDestination.ACTIVITY) },
+                        quizCompleted = lastQuizAttempt?.isFinalized == true,
                         onOpenRequestDetails = { id -> openRequestDetails(id) }
                     )
                 }
@@ -569,7 +602,25 @@ fun NeedoraNavHost(
                 }
                 composable(NeedoraDestination.ACTIVITY.route) {
                     InteractiveActivityScreen(
+                        lastAttempt = lastQuizAttempt,
+                        onFinish = { attempt ->
+                            onSaveQuizAttempt(attempt)
+                            openQuizResult()
+                        },
+                        onViewResults = { openQuizResult() },
                         onOpenLearning = { navigateTo(NeedoraDestination.LEARN) }
+                    )
+                }
+                composable(QUIZ_RESULT_ROUTE) {
+                    QuizResultScreen(
+                        attempt = lastQuizAttempt
+                            ?: ActivityLibrary.buildAttempt(emptyMap(), isFinalized = false),
+                        onRetake = {
+                            onClearQuizAttempt()
+                            navController.popBackStack()
+                        },
+                        onOpenLearning = { navigateTo(NeedoraDestination.LEARN) },
+                        onOpenActivity = { navigateTo(NeedoraDestination.ACTIVITY) }
                     )
                 }
                 composable(NeedoraDestination.PROFILE.route) {

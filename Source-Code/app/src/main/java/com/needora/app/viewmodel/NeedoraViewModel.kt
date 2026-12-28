@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.needora.app.data.model.ActivityItem
+import com.needora.app.data.model.QuizAttempt
 import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedItem
 import com.needora.app.data.model.NeedPriorityFilter
@@ -37,6 +38,7 @@ data class NeedoraUiState(
     val darkThemeOverride: Boolean? = null,
     val hasCompletedOnboarding: Boolean = false,
     val sessionInfo: SessionInfo = SessionInfo(mode = AuthMode.SIGNED_OUT),
+    val lastQuizAttempt: QuizAttempt? = null,
     val preferencesLoaded: Boolean = false
 ) {
     val filteredNeeds: List<NeedItem>
@@ -168,7 +170,8 @@ class NeedoraViewModel(
         preferencesRepository.priorityCriteria,
         preferencesRepository.darkThemeOverride,
         preferencesRepository.onboardingCompleted,
-        preferencesRepository.sessionInfo
+        preferencesRepository.sessionInfo,
+        preferencesRepository.lastQuizAttempt
     ) { values ->
         val board = values[5] as BoardFilterState
         @Suppress("UNCHECKED_CAST")
@@ -187,6 +190,7 @@ class NeedoraViewModel(
             darkThemeOverride = values[7] as Boolean?,
             hasCompletedOnboarding = values[8] as Boolean,
             sessionInfo = values[9] as SessionInfo,
+            lastQuizAttempt = values[10] as QuizAttempt?,
             preferencesLoaded = true
         )
     }.stateIn(
@@ -321,6 +325,18 @@ class NeedoraViewModel(
     fun continueAsGuest() {
         viewModelScope.launch {
             preferencesRepository.setGuestSession()
+        }
+    }
+
+    fun saveQuizAttempt(attempt: QuizAttempt) {
+        viewModelScope.launch {
+            preferencesRepository.saveQuizAttempt(attempt)
+        }
+    }
+
+    fun clearQuizAttempt() {
+        viewModelScope.launch {
+            preferencesRepository.clearQuizAttempt()
         }
     }
 

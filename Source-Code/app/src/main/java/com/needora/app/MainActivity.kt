@@ -138,7 +138,10 @@ class MainActivity : ComponentActivity() {
                                 onAddNeed = viewModel::addNeed,
                                 onSetDarkTheme = viewModel::setDarkTheme,
                                 onReplayOnboarding = { viewModel.setOnboardingCompleted(false) },
-                                onSignOut = viewModel::signOut
+                                onSignOut = viewModel::signOut,
+                                lastQuizAttempt = uiState.lastQuizAttempt,
+                                onSaveQuizAttempt = viewModel::saveQuizAttempt,
+                                onClearQuizAttempt = viewModel::clearQuizAttempt
                             )
                         }
                     }

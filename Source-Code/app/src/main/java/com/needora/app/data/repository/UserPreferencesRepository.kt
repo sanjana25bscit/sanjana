@@ -8,6 +8,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.needora.app.data.model.ActivityCategory
+import com.needora.app.data.model.ActivityLibrary
+import com.needora.app.data.model.QuizAttempt
 import com.needora.app.data.model.PriorityCriteriaConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -42,6 +45,10 @@ class UserPreferencesRepository(private val context: Context) {
         val WEIGHT_QUEUE_ATTENTION = intPreferencesKey("weight_queue_attention")
         val THRESHOLD_HIGH = intPreferencesKey("threshold_high")
         val THRESHOLD_MEDIUM = intPreferencesKey("threshold_medium")
+        val QUIZ_COMPLETED = booleanPreferencesKey("quiz_completed")
+        val QUIZ_CATEGORY = stringPreferencesKey("quiz_category")
+        val QUIZ_ANSWERS = stringPreferencesKey("quiz_answers")
+        val QUIZ_COMPLETED_AT = stringPreferencesKey("quiz_completed_at")
     }
 
     val darkThemeOverride: Flow<Boolean?> = context.needoraDataStore.data.map { prefs ->
@@ -73,6 +80,45 @@ class UserPreferencesRepository(private val context: Context) {
             highThresholdPercent = prefs[Keys.THRESHOLD_HIGH] ?: PriorityCriteriaConfig.DEFAULT.highThresholdPercent,
             mediumThresholdPercent = prefs[Keys.THRESHOLD_MEDIUM] ?: PriorityCriteriaConfig.DEFAULT.mediumThresholdPercent
         ).normalized()
+    }
+
+    val lastQuizAttempt: Flow<QuizAttempt?> = context.needoraDataStore.data.map { prefs ->
+        if (prefs[Keys.QUIZ_COMPLETED] != true) {
+            null
+        } else {
+            val category = runCatching {
+                prefs[Keys.QUIZ_CATEGORY]?.let { ActivityCategory.valueOf(it) }
+            }.getOrNull()
+            val answers = ActivityLibrary.decodeAnswers(prefs[Keys.QUIZ_ANSWERS] ?: "")
+            ActivityLibrary.buildAttempt(
+                answers = answers,
+                category = category,
+                completedAt = prefs[Keys.QUIZ_COMPLETED_AT] ?: "",
+                isFinalized = true
+            )
+        }
+    }
+
+    suspend fun saveQuizAttempt(attempt: QuizAttempt) {
+        context.needoraDataStore.edit { prefs ->
+            prefs[Keys.QUIZ_COMPLETED] = true
+            if (attempt.category == null) {
+                prefs.remove(Keys.QUIZ_CATEGORY)
+            } else {
+                prefs[Keys.QUIZ_CATEGORY] = attempt.category.name
+            }
+            prefs[Keys.QUIZ_ANSWERS] = ActivityLibrary.encodeAnswers(attempt.answers)
+            prefs[Keys.QUIZ_COMPLETED_AT] = attempt.completedAt
+        }
+    }
+
+    suspend fun clearQuizAttempt() {
+        context.needoraDataStore.edit { prefs ->
+            prefs.remove(Keys.QUIZ_COMPLETED)
+            prefs.remove(Keys.QUIZ_CATEGORY)
+            prefs.remove(Keys.QUIZ_ANSWERS)
+            prefs.remove(Keys.QUIZ_COMPLETED_AT)
+        }
     }
 
     suspend fun setDarkThemeOverride(enabled: Boolean?) {

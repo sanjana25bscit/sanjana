@@ -44,6 +44,42 @@ data class QuizResult(
         }
 }
 
+enum class ActivityCompletionStatus(val label: String) {
+    NOT_STARTED("Not Started"),
+    IN_PROGRESS("In Progress"),
+    COMPLETED_PASSED("Completed • Passed"),
+    COMPLETED_PRACTICE("Completed • Keep Practicing")
+}
+
+data class QuizAnswerReview(
+    val question: QuizQuestion,
+    val selectedOptionIndex: Int?,
+    val isCorrect: Boolean
+) {
+    val selectedAnswer: String?
+        get() = selectedOptionIndex?.let { question.options.getOrNull(it) }
+
+    val correctAnswer: String
+        get() = question.options[question.correctOptionIndex]
+}
+
+data class QuizAttempt(
+    val category: ActivityCategory? = null,
+    val answers: Map<String, Int> = emptyMap(),
+    val completedAt: String = "",
+    val reviews: List<QuizAnswerReview> = emptyList(),
+    val result: QuizResult = QuizResult(0, 0, emptyMap()),
+    val isFinalized: Boolean = false
+) {
+    val completionStatus: ActivityCompletionStatus
+        get() = when {
+            !isFinalized && answers.isEmpty() -> ActivityCompletionStatus.NOT_STARTED
+            !isFinalized -> ActivityCompletionStatus.IN_PROGRESS
+            result.passed -> ActivityCompletionStatus.COMPLETED_PASSED
+            else -> ActivityCompletionStatus.COMPLETED_PRACTICE
+        }
+}
+
 object ActivityLibrary {
 
     const val PASS_MARK_PERCENT = 70
@@ -220,4 +256,48 @@ object ActivityLibrary {
             categoryScores = categoryScores
         )
     }
+
+    fun buildAttempt(
+        answers: Map<String, Int>,
+        category: ActivityCategory? = null,
+        completedAt: String = "",
+        isFinalized: Boolean = true
+    ): QuizAttempt {
+        val active = questionsFor(category)
+        val reviews = active.map { question ->
+            val selected = answers[question.id]
+            QuizAnswerReview(
+                question = question,
+                selectedOptionIndex = selected,
+                isCorrect = selected == question.correctOptionIndex
+            )
+        }
+        return QuizAttempt(
+            category = category,
+            answers = answers.filterKeys { id -> active.any { it.id == id } },
+            completedAt = completedAt,
+            reviews = reviews,
+            result = score(answers, category),
+            isFinalized = isFinalized
+        )
+    }
+
+    fun encodeAnswers(answers: Map<String, Int>): String =
+        answers.entries
+            .sortedBy { it.key }
+            .joinToString("|") { "${it.key}:${it.value}" }
+
+    fun decodeAnswers(raw: String): Map<String, Int> =
+        raw.split("|")
+            .filter { it.isNotBlank() }
+            .mapNotNull { entry ->
+                val parts = entry.split(":")
+                if (parts.size == 2) {
+                    val index = parts[1].toIntOrNull()
+                    if (index != null) parts[0] to index else null
+                } else {
+                    null
+                }
+            }
+            .toMap()
 }
