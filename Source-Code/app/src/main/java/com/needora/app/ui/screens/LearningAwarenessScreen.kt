@@ -38,6 +38,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,15 +50,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.needora.app.data.model.AwarenessLibrary
 import com.needora.app.data.model.AwarenessTopic
+import com.needora.app.data.repository.SavedProgressRepository
 
 @Composable
 fun LearningAwarenessScreen(
+    checklistProgress: Map<String, String> = emptyMap(),
+    onSaveChecklist: (String, Set<String>) -> Unit = { _, _ -> },
     onOpenSubmitRequest: () -> Unit = {},
     onOpenActivity: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedTopic by remember { mutableStateOf(AwarenessTopic.PREPAREDNESS) }
-    var checkedByTopic by remember { mutableStateOf(emptyMap<String, Set<String>>()) }
+    var checkedByTopic by remember {
+        mutableStateOf(checklistProgress.mapValues { SavedProgressRepository.decodeChecklist(it.value) })
+    }
+
+    LaunchedEffect(checklistProgress) {
+        val decoded = checklistProgress.mapValues { SavedProgressRepository.decodeChecklist(it.value) }
+        if (decoded != checkedByTopic) checkedByTopic = decoded
+    }
 
     val lesson = AwarenessLibrary.lessonFor(selectedTopic)
     val checked = checkedByTopic[selectedTopic.name].orEmpty()
@@ -71,6 +82,7 @@ fun LearningAwarenessScreen(
         val current = checkedByTopic[selectedTopic.name].orEmpty()
         val updated = if (item in current) current - item else current + item
         checkedByTopic = checkedByTopic + (selectedTopic.name to updated)
+        onSaveChecklist(selectedTopic.name, updated)
     }
 
     Box(

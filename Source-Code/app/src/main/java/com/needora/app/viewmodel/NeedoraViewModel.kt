@@ -12,8 +12,10 @@ import com.needora.app.data.model.NeedSortOption
 import com.needora.app.data.model.NeedUrgency
 import com.needora.app.data.model.PriorityCriteriaConfig
 import com.needora.app.data.model.RequestStatus
+import com.needora.app.data.model.SavedProgressSummary
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.data.repository.NeedRepository
+import com.needora.app.data.repository.SavedProgressRepository
 import com.needora.app.data.repository.SessionInfo
 import com.needora.app.data.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +41,8 @@ data class NeedoraUiState(
     val hasCompletedOnboarding: Boolean = false,
     val sessionInfo: SessionInfo = SessionInfo(mode = AuthMode.SIGNED_OUT),
     val lastQuizAttempt: QuizAttempt? = null,
+    val savedProgress: SavedProgressSummary = SavedProgressSummary(),
+    val checklistProgress: Map<String, String> = emptyMap(),
     val preferencesLoaded: Boolean = false
 ) {
     val filteredNeeds: List<NeedItem>
@@ -152,13 +156,38 @@ private data class BoardFilterState(
 
 class NeedoraViewModel(
     private val needRepository: NeedRepository,
-    private val preferencesRepository: UserPreferencesRepository
+    private val preferencesRepository: UserPreferencesRepository,
+    private val savedProgressRepository: SavedProgressRepository
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
     private val selectedCategory = MutableStateFlow(NeedCategory.ALL)
     private val urgentOnlyFilter = MutableStateFlow(false)
     private val boardFilter = MutableStateFlow(BoardFilterState())
+    private val persistedActivityIds = mutableSetOf<String>()
+
+    init {
+        viewModelScope.launch {
+            val seedActivities = needRepository.activities.value
+            val seedBookmarks = needRepository.needs.value.filter { it.isBookmarked }.map { it.id }
+            persistedActivityIds.addAll(seedActivities.map { it.id })
+            savedProgressRepository.seedIfNeeded(seedActivities, seedBookmarks)
+
+            needRepository.activities.collect { activities ->
+                activities
+                    .filter { it.id !in persistedActivityIds }
+                    .forEach { item ->
+                        persistedActivityIds.add(item.id)
+                        savedProgressRepository.saveActivity(item)
+                    }
+            }
+        }
+        viewModelScope.launch {
+            savedProgressRepository.observeBookmarkedIds.collect { ids ->
+                needRepository.syncBookmarks(ids)
+            }
+        }
+    }
 
     val uiState: StateFlow<NeedoraUiState> = combine(
         needRepository.needs,
@@ -171,13 +200,31 @@ class NeedoraViewModel(
         preferencesRepository.darkThemeOverride,
         preferencesRepository.onboardingCompleted,
         preferencesRepository.sessionInfo,
-        preferencesRepository.lastQuizAttempt
+        preferencesRepository.lastQuizAttempt,
+        savedProgressRepository.observeActivities,
+        savedProgressRepository.observeQuizResults,
+        savedProgressRepository.observeBookmarkedIds,
+        savedProgressRepository.observeProgress
     ) { values ->
         val board = values[5] as BoardFilterState
+        @Suppress("UNCHECKED_CAST") val storedActivities = values[11] as List<ActivityItem>
+        @Suppress("UNCHECKED_CAST") val storedQuizResults = values[12] as List<QuizAttempt>
+        @Suppress("UNCHECKED_CAST") val storedBookmarks = values[13] as Set<String>
+        @Suppress("UNCHECKED_CAST") val storedProgress = values[14] as Map<String, String>
+        val checklistProgress = storedProgress.filterKeys {
+            it.startsWith(SavedProgressRepository.CHECKLIST_PREFIX)
+        }
+        val checklistItemsDone = checklistProgress.values.sumOf {
+            SavedProgressRepository.decodeChecklist(it).size
+        }
         @Suppress("UNCHECKED_CAST")
         NeedoraUiState(
             allNeeds = values[0] as List<NeedItem>,
-            recentActivities = values[1] as List<ActivityItem>,
+            recentActivities = if (storedActivities.isNotEmpty()) {
+                storedActivities
+            } else {
+                values[1] as List<ActivityItem>
+            },
             searchQuery = values[2] as String,
             selectedCategory = values[3] as NeedCategory,
             urgentOnlyFilter = values[4] as Boolean,
@@ -191,6 +238,15 @@ class NeedoraViewModel(
             hasCompletedOnboarding = values[8] as Boolean,
             sessionInfo = values[9] as SessionInfo,
             lastQuizAttempt = values[10] as QuizAttempt?,
+            savedProgress = SavedProgressSummary(
+                activityCount = storedActivities.size,
+                quizResultCount = storedQuizResults.size,
+                bookmarkedCount = storedBookmarks.size,
+                checklistItemsDone = checklistItemsDone,
+                bestQuizPercent = storedQuizResults.maxOfOrNull { it.result.percentage } ?: 0,
+                lastQuizPercent = storedQuizResults.firstOrNull()?.result?.percentage
+            ),
+            checklistProgress = checklistProgress,
             preferencesLoaded = true
         )
     }.stateIn(
@@ -240,6 +296,10 @@ class NeedoraViewModel(
 
     fun toggleBookmark(id: String) {
         needRepository.toggleBookmark(id)
+        val isBookmarked = needRepository.needs.value.firstOrNull { it.id == id }?.isBookmarked == true
+        viewModelScope.launch {
+            savedProgressRepository.setBookmark(id, isBookmarked)
+        }
     }
 
     fun toggleComplete(id: String, changedBy: String = "Coordinator") {
@@ -331,6 +391,16 @@ class NeedoraViewModel(
     fun saveQuizAttempt(attempt: QuizAttempt) {
         viewModelScope.launch {
             preferencesRepository.saveQuizAttempt(attempt)
+            savedProgressRepository.saveQuizAttempt(attempt)
+        }
+    }
+
+    fun saveChecklistProgress(topicName: String, checkedItems: Set<String>) {
+        viewModelScope.launch {
+            savedProgressRepository.saveProgress(
+                SavedProgressRepository.checklistKey(topicName),
+                SavedProgressRepository.encodeChecklist(checkedItems)
+            )
         }
     }
 
@@ -349,11 +419,16 @@ class NeedoraViewModel(
     companion object {
         fun factory(
             needRepository: NeedRepository,
-            preferencesRepository: UserPreferencesRepository
+            preferencesRepository: UserPreferencesRepository,
+            savedProgressRepository: SavedProgressRepository
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return NeedoraViewModel(needRepository, preferencesRepository) as T
+                return NeedoraViewModel(
+                    needRepository,
+                    preferencesRepository,
+                    savedProgressRepository
+                ) as T
             }
         }
     }

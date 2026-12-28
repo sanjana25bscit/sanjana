@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.needora.app.BuildConfig
+import com.needora.app.data.model.SavedProgressSummary
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.viewmodel.NeedoraUiState
 
@@ -32,7 +33,8 @@ fun ProfileScreen(
     uiState: NeedoraUiState,
     onSetDarkTheme: (Boolean?) -> Unit,
     onReplayOnboarding: () -> Unit = {},
-    onSignOut: () -> Unit = {}
+    onSignOut: () -> Unit = {},
+    savedProgress: SavedProgressSummary = SavedProgressSummary()
 ) {
     val session = uiState.sessionInfo
     val sessionSubtitle = when (session.mode) {
@@ -85,6 +87,59 @@ fun ProfileScreen(
                     StatBlock(label = "Saved", value = uiState.bookmarkedCount.toString())
                     StatBlock(label = "Active", value = uiState.activeMyNeeds.size.toString())
                     StatBlock(label = "Completed", value = uiState.completedMyNeeds.size.toString())
+                }
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Saved Progress (Local Room Database)",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = "Your activities, quiz results, bookmarks, and learning checklists stay on this device.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    StatBlock(label = "Activities", value = savedProgress.activityCount.toString())
+                    StatBlock(label = "Quiz Results", value = savedProgress.quizResultCount.toString())
+                    StatBlock(label = "Bookmarks", value = savedProgress.bookmarkedCount.toString())
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    StatBlock(
+                        label = "Checklist Items",
+                        value = savedProgress.checklistItemsDone.toString()
+                    )
+                    StatBlock(
+                        label = "Best Quiz",
+                        value = if (savedProgress.bestQuizPercent > 0) {
+                            "${savedProgress.bestQuizPercent}%"
+                        } else {
+                            "—"
+                        }
+                    )
+                    StatBlock(
+                        label = "Last Quiz",
+                        value = savedProgress.lastQuizPercent?.let { "$it%" } ?: "—"
+                    )
                 }
             }
         }

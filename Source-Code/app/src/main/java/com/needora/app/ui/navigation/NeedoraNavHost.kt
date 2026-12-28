@@ -105,7 +105,8 @@ fun NeedoraNavHost(
     onSignOut: () -> Unit = {},
     lastQuizAttempt: QuizAttempt? = null,
     onSaveQuizAttempt: (QuizAttempt) -> Unit = {},
-    onClearQuizAttempt: () -> Unit = {}
+    onClearQuizAttempt: () -> Unit = {},
+    onSaveChecklist: (String, Set<String>) -> Unit = { _, _ -> }
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -596,6 +597,8 @@ fun NeedoraNavHost(
                 }
                 composable(NeedoraDestination.LEARN.route) {
                     LearningAwarenessScreen(
+                        checklistProgress = uiState.checklistProgress,
+                        onSaveChecklist = onSaveChecklist,
                         onOpenSubmitRequest = { openSubmitRequest() },
                         onOpenActivity = { navigateTo(NeedoraDestination.ACTIVITY) }
                     )
@@ -628,7 +631,8 @@ fun NeedoraNavHost(
                         uiState = uiState,
                         onSetDarkTheme = onSetDarkTheme,
                         onReplayOnboarding = onReplayOnboarding,
-                        onSignOut = onSignOut
+                        onSignOut = onSignOut,
+                        savedProgress = uiState.savedProgress
                     )
                 }
             }

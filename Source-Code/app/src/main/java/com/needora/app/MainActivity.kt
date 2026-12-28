@@ -44,7 +44,8 @@ class MainActivity : ComponentActivity() {
         val app = application as NeedoraApp
         NeedoraViewModel.factory(
             needRepository = app.needRepository,
-            preferencesRepository = app.userPreferencesRepository
+            preferencesRepository = app.userPreferencesRepository,
+            savedProgressRepository = app.savedProgressRepository
         )
     }
 
@@ -141,7 +142,8 @@ class MainActivity : ComponentActivity() {
                                 onSignOut = viewModel::signOut,
                                 lastQuizAttempt = uiState.lastQuizAttempt,
                                 onSaveQuizAttempt = viewModel::saveQuizAttempt,
-                                onClearQuizAttempt = viewModel::clearQuizAttempt
+                                onClearQuizAttempt = viewModel::clearQuizAttempt,
+                                onSaveChecklist = viewModel::saveChecklistProgress
                             )
                         }
                     }
