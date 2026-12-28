@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import com.needora.app.data.model.QuizAttempt
 import com.needora.app.data.repository.SavedProgressRepository
 import com.needora.app.ui.components.NeedCard
+import com.needora.app.ui.components.NeedoraEmptyState
+import com.needora.app.ui.components.NeedoraSectionHeader
 import com.needora.app.viewmodel.NeedoraUiState
 
 private enum class SavedTabFilter(val label: String) {
@@ -151,7 +153,8 @@ fun SavedScreen(
             // Empty overall state
             if (totalSavedItems == 0) {
                 item {
-                    SavedEmptyState(
+                    NeedoraEmptyState(
+                        icon = Icons.Outlined.BookmarkBorder,
                         title = "Nothing saved yet",
                         message = "Bookmark relief requests, finish an activity quiz, or check off a safety guide to keep them here.",
                         actionLabel = "Browse Requests",
@@ -162,14 +165,16 @@ fun SavedScreen(
                 // Saved Requests section
                 if (showRequests) {
                     item {
-                        SectionHeading(
+                        NeedoraSectionHeader(
                             icon = Icons.Outlined.BookmarkBorder,
-                            title = "Saved Requests (${savedRequests.size})"
+                            title = "Saved Requests (${savedRequests.size})",
+                            modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                     if (savedRequests.isEmpty()) {
                         item {
-                            SavedEmptyState(
+                            NeedoraEmptyState(
+                                icon = Icons.Outlined.BookmarkBorder,
                                 title = "No bookmarked requests",
                                 message = "Tap the bookmark icon on any request card to pin it here for quick access.",
                                 actionLabel = "Open Priority Board",
@@ -190,14 +195,16 @@ fun SavedScreen(
                 // Saved Quiz Results section
                 if (showQuizzes) {
                     item {
-                        SectionHeading(
+                        NeedoraSectionHeader(
                             icon = Icons.Outlined.Quiz,
-                            title = "Saved Quiz Results (${savedQuizzes.size})"
+                            title = "Saved Quiz Results (${savedQuizzes.size})",
+                            modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                     if (savedQuizzes.isEmpty()) {
                         item {
-                            SavedEmptyState(
+                            NeedoraEmptyState(
+                                icon = Icons.Outlined.Quiz,
                                 title = "No saved quiz attempts",
                                 message = "Complete an interactive relief activity to save your score and answer review.",
                                 actionLabel = "Start Activities",
@@ -223,14 +230,16 @@ fun SavedScreen(
                 // Saved Learning Checklists section
                 if (showChecklists) {
                     item {
-                        SectionHeading(
+                        NeedoraSectionHeader(
                             icon = Icons.Outlined.Checklist,
-                            title = "Saved Learning Checklists (${checklistEntries.size})"
+                            title = "Saved Learning Checklists (${checklistEntries.size})",
+                            modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                     if (checklistEntries.isEmpty()) {
                         item {
-                            SavedEmptyState(
+                            NeedoraEmptyState(
+                                icon = Icons.Outlined.Checklist,
                                 title = "No checklist progress yet",
                                 message = "Check off preparedness steps inside Learning & Safety to track them here.",
                                 actionLabel = "Open Study Guides",

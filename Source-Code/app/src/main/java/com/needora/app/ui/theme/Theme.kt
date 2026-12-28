@@ -63,6 +63,7 @@ fun NeedoraTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = NeedoraTypography,
+        shapes = NeedoraShapes,
         content = content
     )
 }

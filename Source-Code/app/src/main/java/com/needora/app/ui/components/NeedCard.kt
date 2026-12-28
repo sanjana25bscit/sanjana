@@ -1,6 +1,11 @@
 package com.needora.app.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,28 +15,34 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedItem
 import com.needora.app.data.model.NeedUrgency
 
@@ -52,6 +63,16 @@ fun priorityAccentColor(urgency: NeedUrgency): Color = when (urgency) {
     NeedUrgency.FLEXIBLE -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
+fun categoryIcon(category: NeedCategory): ImageVector = when (category) {
+    NeedCategory.HOME -> Icons.Outlined.Build
+    NeedCategory.TECH -> Icons.Outlined.Devices
+    NeedCategory.TUTORING -> Icons.AutoMirrored.Outlined.MenuBook
+    NeedCategory.ERRANDS -> Icons.Outlined.LocalShipping
+    NeedCategory.WELLNESS -> Icons.Outlined.SelfImprovement
+    NeedCategory.CREATIVE -> Icons.Outlined.Brush
+    NeedCategory.ALL -> Icons.Outlined.Build
+}
+
 @Composable
 fun NeedCard(
     item: NeedItem,
@@ -62,17 +83,30 @@ fun NeedCard(
     onClick: (() -> Unit)? = null
 ) {
     val (priorityBg, priorityFg) = priorityColors(item.urgency)
+    val bookmarkTint by animateColorAsState(
+        targetValue = if (item.isBookmarked) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(220),
+        label = "bookmarkTint"
+    )
+    val bookmarkScale by animateFloatAsState(
+        targetValue = if (item.isBookmarked) 1.12f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "bookmarkScale"
+    )
 
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
-                alpha = if (item.isCompleted) 0.32f else 0.55f
-            )
-        )
+    NeedoraCard(
+        modifier = modifier.animateContentSize(),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
+            alpha = if (item.isCompleted) 0.3f else 0.54f
+        ),
+        onClick = onClick
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -84,12 +118,13 @@ fun NeedCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    BadgePill(
+                    NeedoraBadgePill(
                         text = item.category.label,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                        icon = categoryIcon(item.category),
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                    BadgePill(
+                    NeedoraBadgePill(
                         text = "${item.urgency.priorityLabel} Priority",
                         containerColor = priorityBg,
                         contentColor = priorityFg,
@@ -130,17 +165,14 @@ fun NeedCard(
                             } else {
                                 "Bookmark need"
                             },
-                            tint = if (item.isBookmarked) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
+                            tint = bookmarkTint,
+                            modifier = Modifier.scale(bookmarkScale)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = item.title,
@@ -189,32 +221,11 @@ fun NeedCard(
 
                 Text(
                     text = item.budgetLabel,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun BadgePill(
-    text: String,
-    containerColor: Color,
-    contentColor: Color,
-    bold: Boolean = false
-) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = containerColor
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Medium,
-            color = contentColor
-        )
     }
 }

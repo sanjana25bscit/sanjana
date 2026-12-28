@@ -1,5 +1,10 @@
 package com.needora.app.ui.navigation
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -536,7 +541,20 @@ fun NeedoraNavHost(
             NavHost(
                 navController = navController,
                 startDestination = NeedoraDestination.HOME.route,
-                modifier = Modifier.padding(innerPadding)
+                modifier = Modifier.padding(innerPadding),
+                enterTransition = {
+                    fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                        scaleIn(initialScale = 0.98f, animationSpec = tween(240, easing = FastOutSlowInEasing))
+                },
+                exitTransition = {
+                    fadeOut(tween(180, easing = FastOutSlowInEasing))
+                },
+                popEnterTransition = {
+                    fadeIn(tween(220, easing = FastOutSlowInEasing))
+                },
+                popExitTransition = {
+                    fadeOut(tween(180, easing = FastOutSlowInEasing))
+                }
             ) {
                 composable(NeedoraDestination.HOME.route) {
                     HomeScreen(
