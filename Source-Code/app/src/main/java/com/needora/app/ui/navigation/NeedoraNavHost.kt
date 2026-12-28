@@ -75,6 +75,7 @@ import com.needora.app.ui.screens.ProfileScreen
 import com.needora.app.ui.screens.RequestDetailsScreen
 import com.needora.app.ui.screens.RequestManagementScreen
 import com.needora.app.ui.screens.RequestsScreen
+import com.needora.app.ui.screens.SavedScreen
 import com.needora.app.ui.screens.SubmitRequestScreen
 import com.needora.app.viewmodel.NeedoraUiState
 import kotlinx.coroutines.launch
@@ -242,9 +243,14 @@ fun NeedoraNavHost(
                                     NeedoraDestination.BOARD -> "Prioritization Board"
                                     NeedoraDestination.LEARN -> "Learning & Awareness"
                                     NeedoraDestination.ACTIVITY -> if (lastQuizAttempt?.isFinalized == true) {
-                                        "Activity • Completed"
+                                        "Activities • Completed"
                                     } else {
-                                        "Interactive Activity"
+                                        "Activities & Quiz"
+                                    }
+                                    NeedoraDestination.SAVED -> if (uiState.bookmarkedCount > 0) {
+                                        "Saved (${uiState.bookmarkedCount})"
+                                    } else {
+                                        "Saved"
                                     }
                                     NeedoraDestination.NOTIFICATIONS -> if (uiState.unreadNotificationsCount > 0) {
                                         "Notification Center (${uiState.unreadNotificationsCount})"
@@ -385,14 +391,16 @@ fun NeedoraNavHost(
                         )
                     }
 
-                    NeedoraDestination.LEARN.route, NeedoraDestination.ACTIVITY.route -> {
+                    NeedoraDestination.LEARN.route,
+                    NeedoraDestination.ACTIVITY.route,
+                    NeedoraDestination.SAVED.route -> {
                         TopAppBar(
                             title = {
                                 Text(
-                                    text = if (currentRoute == NeedoraDestination.ACTIVITY.route) {
-                                        "Interactive Activity"
-                                    } else {
-                                        "Learning & Awareness"
+                                    text = when (currentRoute) {
+                                        NeedoraDestination.ACTIVITY.route -> "Activities"
+                                        NeedoraDestination.SAVED.route -> "Saved"
+                                        else -> "Learning & Awareness"
                                     },
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -672,6 +680,17 @@ fun NeedoraNavHost(
                             openQuizResult()
                         },
                         onViewResults = { openQuizResult() },
+                        onOpenLearning = { navigateTo(NeedoraDestination.LEARN) }
+                    )
+                }
+                composable(NeedoraDestination.SAVED.route) {
+                    SavedScreen(
+                        uiState = uiState,
+                        onToggleBookmark = onToggleBookmark,
+                        onOpenRequestDetails = { id -> openRequestDetails(id) },
+                        onOpenBoard = { navigateTo(NeedoraDestination.BOARD) },
+                        onOpenActivity = { navigateTo(NeedoraDestination.ACTIVITY) },
+                        onOpenQuizResult = { openQuizResult() },
                         onOpenLearning = { navigateTo(NeedoraDestination.LEARN) }
                     )
                 }

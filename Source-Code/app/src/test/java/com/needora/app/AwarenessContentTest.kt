@@ -89,7 +89,7 @@ class AwarenessContentTest {
     fun learnDestination_isInDrawerButOutOfBottomBar() {
         assertEquals("learn", NeedoraDestination.LEARN.route)
         assertFalse(NeedoraDestination.LEARN.showInBottomBar)
-        assertEquals(6, NeedoraDestination.entries.count { it.showInBottomBar })
+        assertEquals(5, NeedoraDestination.entries.count { it.showInBottomBar })
         assertTrue(NeedoraDestination.entries.contains(NeedoraDestination.LEARN))
     }
 }

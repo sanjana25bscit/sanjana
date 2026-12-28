@@ -142,6 +142,9 @@ data class NeedoraUiState(
     val bookmarkedCount: Int
         get() = allNeeds.count { it.isBookmarked }
 
+    val bookmarkedNeeds: List<NeedItem>
+        get() = allNeeds.filter { it.isBookmarked }
+
     val pendingCount: Int
         get() = allNeeds.count { it.status == RequestStatus.PENDING }
 

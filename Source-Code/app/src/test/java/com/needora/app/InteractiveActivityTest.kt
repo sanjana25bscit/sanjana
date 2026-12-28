@@ -91,10 +91,11 @@ class InteractiveActivityTest {
     }
 
     @Test
-    fun activityDestination_isDrawerOnly() {
+    fun activityDestination_isInBottomNavigationBar() {
         assertEquals("activity", NeedoraDestination.ACTIVITY.route)
-        assertFalse(NeedoraDestination.ACTIVITY.showInBottomBar)
-        assertEquals(9, NeedoraDestination.entries.size)
-        assertEquals(6, NeedoraDestination.entries.count { it.showInBottomBar })
+        assertEquals("Activities", NeedoraDestination.ACTIVITY.label)
+        assertTrue(NeedoraDestination.ACTIVITY.showInBottomBar)
+        assertEquals(10, NeedoraDestination.entries.size)
+        assertEquals(5, NeedoraDestination.entries.count { it.showInBottomBar })
     }
 }
