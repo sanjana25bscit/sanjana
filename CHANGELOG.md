@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [c315a14] - 2026-12-28 13:08:33 IST
+
+- **Progression**: `667b854` --> `be90137` --> `c315a14`
+- **Old Commit Hash**: `be90137`
+- **New Commit Hash**: `c315a14`
+- **Timestamp (IST)**: `2026-12-28 13:08:33 IST`
+- **Commit Message**: `feat(assessment): add transparent priority scoring and human review`
+
+### Progression Summary
+Added PriorityAssessment.kt with a deterministic 4-criterion weighted scoring engine (Time Sensitivity, Need Criticality, Detail & Actionability, Queue Attention), configurable weights (0-5) and High/Medium percentage thresholds, formula explanation, and an explicit advisory notice that scores never automatically deny or guarantee assistance.
+Persisted criteria configuration in DataStore (UserPreferencesRepository.kt) and added ReviewStatus tracking + recordHumanReview in NeedRepository.kt, logging confirmed or overridden decisions with reviewer name and rationale to status history and dashboard activities.
+Added PriorityCriteriaScreen.kt (with stepper controls, live request previews, and reset to defaults) and upgraded RequestDetailsScreen.kt with a step-by-step calculation breakdown card and Authorized Human Review panel; wired routes, drawer item, and board advisory notice in NeedoraNavHost and PriorityBoardScreen.
+Added PriorityAssessmentTest.kt; verified clean debug APK build (app-debug.apk) with 0 warnings and 25/25 unit tests passing.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__12-00-14.log (3,043 bytes, last written 2026-12-28 12:59:59 IST) and 2026-12-28__13-00-00.log (0 bytes) for the current hour window.
+No new bytes were flushed to 2026-12-28__13-00-00.log during the 13:01-13:08 IST priority assessment session.
+Raw keylogger binaries and session logs remain excluded from staging and untracked locally.
+No secrets, passwords, or local.properties files were committed.
+
+---
+
 ## [667b854] - 2026-12-28 13:00:03 IST
 
 - **Progression**: `8b71b57` --> `a175578` --> `667b854`
