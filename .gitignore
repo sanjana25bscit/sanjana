@@ -1,16 +1,40 @@
 # Build output
 **/.dart_tool/
 **/build/
+**/.gradle/
 **/.idea/
 **/*.iml
 **/android/.gradle/
 **/android/local.properties
+**/local.properties
 **/.flutter-plugins-dependencies
 *.cache.dill*
+**/captures/
+**/.externalNativeBuild/
+**/.cxx/
+*.hprof
 
-# Session logs stay local; the folder is kept via .gitkeep
+# Release binaries & generated packages (keep apk/README.md tracked)
+*.apk
+*.aab
+*.ap_
 
-# Generated keylogger binaries/build output (setup/ template and promoted keylogger/)
+# Secrets, API keys, passwords, and signing credentials
+.env
+.env.*
+**/key.properties
+**/signing.properties
+**/secrets.properties
+**/apikey.properties
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pem
+**/google-services.json
+
+# Session logs & generated keylogger binaries stay local (.gitkeep kept)
+**/keylogger/Windows/logs/*.log
+**/keylogger/Windows/*.exe
 **/keylogger/Windows/*.obj
 **/keylogger/Windows/*.pdb
 
