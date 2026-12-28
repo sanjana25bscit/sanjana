@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [4ecaee8] - 2026-12-28 21:39:27 IST
+
+- **Progression**: `221bff4` --> `84a0a81` --> `4ecaee8`
+- **Old Commit Hash**: `84a0a81`
+- **New Commit Hash**: `4ecaee8`
+- **Timestamp (IST)**: `2026-12-28 21:39:27 IST`
+- **Commit Message**: `feat(ui): apply unified Material 3 design system, typography, components, and transitions`
+
+### Progression Summary
+Expanded Type.kt with a complete Material 3 typography hierarchy (displaySmall through labelSmall), added Shape.kt (8-28dp rounded shape scale), and wired both into NeedoraTheme.
+Created reusable design system components in NeedoraComponents.kt (NeedoraCard, NeedoraBadgePill, NeedoraSectionHeader, NeedoraEmptyState, NeedoraHeroBanner) and upgraded NeedCard.kt with subtle tonal borders, category icons, animateContentSize, and spring-animated bookmark icons.
+Polished responsive layouts and animations across ExploreScreen.kt (2/3-column grid with icon-badged banners), RequestsScreen.kt (width-capped layout, AnimatedContent tabs, empty states), SavedScreen.kt (shared headers and empty states), and NeedoraNavHost.kt (fade + subtle scale NavHost transitions).
+Added DesignSystemTest.kt; verified clean debug APK build (app-debug.apk, 22.74 MB) with 0 Kotlin warnings and 60/60 unit tests passing across 15 suites.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__21-21-32.log (0 bytes, opened 2026-12-28 21:21:32 IST) for the current session, preceded by 2026-12-28__20-00-49.log (212 bytes, last written 20:15:04 IST) and 2026-12-28__19-05-06.log (1,402 bytes, last written 19:59:44 IST).
+No new keylogger bytes were flushed to 2026-12-28__21-21-32.log during the 21:37-21:39 IST UI polish session.
+Raw keylogger binaries (klog_main.exe) and session .log files remain untracked and excluded from staging.
+No secrets, passwords, or android/local.properties files were committed.
+
+---
+
 ## [221bff4] - 2026-12-28 21:35:16 IST
 
 - **Progression**: `47eaca7` --> `13ebe17` --> `221bff4`
