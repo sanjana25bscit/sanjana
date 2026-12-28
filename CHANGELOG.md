@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [d935954] - 2026-12-28 22:42:38 IST
+
+- **Progression**: `e01c938` --> `6696a13` --> `d935954`
+- **Old Commit Hash**: `6696a13`
+- **New Commit Hash**: `d935954`
+- **Timestamp (IST)**: `2026-12-28 22:42:38 IST`
+- **Commit Message**: `chore(release): prepare Needora 1.0.0 release config and minimize permissions`
+
+### Progression Summary
+Removed the unused android.permission.INTERNET permission from AndroidManifest.xml (keeping only ACCESS_NETWORK_STATE for ConnectivityObserver) and added android:usesCleartextTraffic="false".
+Hardened app/build.gradle.kts release config (applicationId com.needora.app, versionCode 1, versionName 1.0.0, isDebuggable = false, isMinifyEnabled = true, isShrinkResources = true, packaging META-INF excludes, and optional local key.properties signing loader without hardcoded secrets).
+Updated Source-Code/.gitignore to exclude key.properties, signing.properties, *.apk, and *.aab, and moved adaptive launcher icons (including monochrome layers) from mipmap-anydpi-v26/ to mipmap-anydpi/ for minSdk 26 cleanliness.
+Verified clean assembleRelease, bundleRelease, lintVitalRelease, and testDebugUnitTest (71/71 passing across 18 suites, 0 Kotlin warnings); generated release artifacts copied locally (untracked) to apk/needora-1.0.0.apk (1.97 MB unsigned) and apk/needora-1.0.0.aab (5.02 MB).
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__21-21-32.log (2,657 bytes, last written 2026-12-28 21:59:57 IST) and 2026-12-28__22-00-07.log (0 bytes, opened 22:00:07 IST).
+No new keylogger bytes were flushed to 2026-12-28__22-00-07.log during the 22:36-22:42 IST release preparation session.
+Raw keylogger binaries (klog_main.exe), session .log files, and generated .apk/.aab binaries remain untracked and excluded from staging.
+No secrets, keystores, key.properties, or android/local.properties files were committed.
+
+---
+
 ## [e01c938] - 2026-12-28 22:33:37 IST
 
 - **Progression**: `ac98307` --> `b7b2de1` --> `e01c938`
