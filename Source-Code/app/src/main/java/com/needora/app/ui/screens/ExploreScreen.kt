@@ -36,7 +36,8 @@ import com.needora.app.viewmodel.NeedoraUiState
 @Composable
 fun ExploreScreen(
     uiState: NeedoraUiState,
-    onSelectCategory: (NeedCategory) -> Unit
+    onSelectCategory: (NeedCategory) -> Unit,
+    onOpenLearning: () -> Unit = {}
 ) {
     val browsableCategories = NeedCategory.entries.filter { it != NeedCategory.ALL }
 
@@ -55,6 +56,43 @@ fun ExploreScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpenLearning),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f)
+            )
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.MenuBook,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(26.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Learning & Awareness",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    text = "Preparedness, relief steps, safety tips, and responsible actions in simple language.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Tap to open guides  →",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(16.dp))
 
         LazyVerticalGrid(

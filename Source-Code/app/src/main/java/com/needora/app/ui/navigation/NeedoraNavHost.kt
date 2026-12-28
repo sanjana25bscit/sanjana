@@ -59,6 +59,7 @@ import com.needora.app.data.repository.AuthMode
 import com.needora.app.ui.components.StatusConfirmationDialog
 import com.needora.app.ui.screens.ExploreScreen
 import com.needora.app.ui.screens.HomeScreen
+import com.needora.app.ui.screens.LearningAwarenessScreen
 import com.needora.app.ui.screens.PriorityBoardScreen
 import com.needora.app.ui.screens.PriorityCriteriaScreen
 import com.needora.app.ui.screens.ProfileScreen
@@ -199,6 +200,7 @@ fun NeedoraNavHost(
                                 when (destination) {
                                     NeedoraDestination.HOME -> "Dashboard"
                                     NeedoraDestination.BOARD -> "Prioritization Board"
+                                    NeedoraDestination.LEARN -> "Learning & Awareness"
                                     else -> destination.label
                                 }
                             )
@@ -315,6 +317,26 @@ fun NeedoraNavHost(
                         )
                     }
 
+                    NeedoraDestination.LEARN.route -> {
+                        TopAppBar(
+                            title = {
+                                Text(
+                                    text = "Learning & Awareness",
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            navigationIcon = {
+                                IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Menu,
+                                        contentDescription = "Open navigation menu"
+                                    )
+                                }
+                            }
+                        )
+                    }
+
                     SUBMIT_REQUEST_ROUTE -> {
                         TopAppBar(
                             title = { Text("Submit Relief Request") },
@@ -379,7 +401,9 @@ fun NeedoraNavHost(
             bottomBar = {
                 if (!isSubScreen) {
                     NavigationBar {
-                        NeedoraDestination.entries.forEach { destination ->
+                        NeedoraDestination.entries
+                            .filter { it.showInBottomBar }
+                            .forEach { destination ->
                             val selected = currentRoute == destination.route
                             NavigationBarItem(
                                 selected = selected,
@@ -417,6 +441,7 @@ fun NeedoraNavHost(
                         onQuickExplore = { navigateTo(NeedoraDestination.BOARD) },
                         onQuickRequests = { navigateTo(NeedoraDestination.REQUESTS) },
                         onQuickManage = { navigateTo(NeedoraDestination.MANAGE) },
+                        onQuickLearn = { navigateTo(NeedoraDestination.LEARN) },
                         onOpenRequestDetails = { id -> openRequestDetails(id) }
                     )
                 }
@@ -452,7 +477,8 @@ fun NeedoraNavHost(
                             onSelectCategory(category)
                             onToggleUrgentOnly(false)
                             navigateTo(NeedoraDestination.HOME)
-                        }
+                        },
+                        onOpenLearning = { navigateTo(NeedoraDestination.LEARN) }
                     )
                 }
                 composable(NeedoraDestination.REQUESTS.route) {
@@ -525,6 +551,11 @@ fun NeedoraNavHost(
                             }
                             navigateTo(NeedoraDestination.REQUESTS)
                         }
+                    )
+                }
+                composable(NeedoraDestination.LEARN.route) {
+                    LearningAwarenessScreen(
+                        onOpenSubmitRequest = { openSubmitRequest() }
                     )
                 }
                 composable(NeedoraDestination.PROFILE.route) {

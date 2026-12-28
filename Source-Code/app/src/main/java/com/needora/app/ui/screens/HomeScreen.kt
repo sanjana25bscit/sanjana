@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Clear
@@ -75,6 +76,7 @@ fun HomeScreen(
     onQuickExplore: () -> Unit,
     onQuickRequests: () -> Unit,
     onQuickManage: () -> Unit = {},
+    onQuickLearn: () -> Unit = {},
     onOpenRequestDetails: (String) -> Unit = {}
 ) {
     val greeting = remember(uiState.sessionInfo) {
@@ -138,7 +140,8 @@ fun HomeScreen(
                         onToggleUrgent = { onToggleUrgentOnly(!uiState.urgentOnlyFilter) },
                         onExplore = onQuickExplore,
                         onMyRequests = onQuickRequests,
-                        onManage = onQuickManage
+                        onManage = onQuickManage,
+                        onLearn = onQuickLearn
                     )
                 }
             }
@@ -428,7 +431,8 @@ private fun QuickActionsRow(
     onToggleUrgent: () -> Unit,
     onExplore: () -> Unit,
     onMyRequests: () -> Unit,
-    onManage: () -> Unit
+    onManage: () -> Unit,
+    onLearn: () -> Unit
 ) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -469,6 +473,14 @@ private fun QuickActionsRow(
                 icon = Icons.AutoMirrored.Outlined.FactCheck,
                 highlighted = false,
                 onClick = onManage
+            )
+        }
+        item {
+            QuickActionButton(
+                label = "Learn & Safety",
+                icon = Icons.AutoMirrored.Outlined.MenuBook,
+                highlighted = false,
+                onClick = onLearn
             )
         }
     }
