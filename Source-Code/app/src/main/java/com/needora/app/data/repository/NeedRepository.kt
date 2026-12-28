@@ -6,6 +6,7 @@ import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedItem
 import com.needora.app.data.model.NeedUrgency
 import com.needora.app.data.model.RequestStatus
+import com.needora.app.data.model.ReviewStatus
 import com.needora.app.data.model.StatusHistoryEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -98,6 +99,63 @@ class NeedRepository {
         val current = _needs.value.firstOrNull { it.id == id } ?: return
         val nextStatus = if (current.isCompleted) RequestStatus.OPEN else RequestStatus.COMPLETED
         updateStatus(id, nextStatus)
+    }
+
+    fun recordHumanReview(
+        id: String,
+        finalUrgency: NeedUrgency,
+        suggestedUrgency: NeedUrgency,
+        reviewerName: String,
+        note: String
+    ) {
+        val cleanReviewer = reviewerName.trim().ifBlank { "Authorized Reviewer" }
+        val cleanNote = note.trim()
+        val reviewStatus = if (finalUrgency == suggestedUrgency) {
+            ReviewStatus.CONFIRMED
+        } else {
+            ReviewStatus.OVERRIDDEN
+        }
+        val timestamp = formatNow()
+        var reviewedTitle: String? = null
+
+        _needs.update { list ->
+            list.map { item ->
+                if (item.id == id) {
+                    reviewedTitle = item.title
+                    val decisionLabel = if (reviewStatus == ReviewStatus.CONFIRMED) {
+                        "confirmed suggested ${finalUrgency.priorityLabel} Priority"
+                    } else {
+                        "adjusted priority from ${suggestedUrgency.priorityLabel} (suggested) to ${finalUrgency.priorityLabel}"
+                    }
+                    val noteSuffix = if (cleanNote.isNotBlank()) " Note: $cleanNote" else ""
+                    val reasonSummary =
+                        "Human review by $cleanReviewer $decisionLabel.$noteSuffix Final decisions never automatically deny or guarantee assistance."
+                    val historyEntry = StatusHistoryEntry(
+                        status = item.status,
+                        timestampLabel = timestamp,
+                        note = "Human review ($cleanReviewer): $decisionLabel.$noteSuffix"
+                    )
+                    item.copy(
+                        urgency = finalUrgency,
+                        reviewStatus = reviewStatus,
+                        reviewedBy = cleanReviewer,
+                        reviewNote = cleanNote,
+                        priorityReason = reasonSummary,
+                        statusHistory = listOf(historyEntry) + item.statusHistory
+                    )
+                } else {
+                    item
+                }
+            }
+        }
+
+        reviewedTitle?.let { title ->
+            prependActivity(
+                title = "Human review recorded (${reviewStatus.label})",
+                subtitle = "$title • ${finalUrgency.priorityLabel} Priority by $cleanReviewer",
+                type = ActivityType.UPDATE
+            )
+        }
     }
 
     fun addNeed(

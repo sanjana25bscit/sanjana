@@ -5,8 +5,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.needora.app.data.model.PriorityCriteriaConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -34,6 +36,12 @@ class UserPreferencesRepository(private val context: Context) {
         val AUTH_MODE = stringPreferencesKey("auth_mode")
         val SESSION_DISPLAY_NAME = stringPreferencesKey("session_display_name")
         val SESSION_EMAIL = stringPreferencesKey("session_email")
+        val WEIGHT_URGENCY = intPreferencesKey("weight_urgency")
+        val WEIGHT_CRITICALITY = intPreferencesKey("weight_criticality")
+        val WEIGHT_ACTIONABILITY = intPreferencesKey("weight_actionability")
+        val WEIGHT_QUEUE_ATTENTION = intPreferencesKey("weight_queue_attention")
+        val THRESHOLD_HIGH = intPreferencesKey("threshold_high")
+        val THRESHOLD_MEDIUM = intPreferencesKey("threshold_medium")
     }
 
     val darkThemeOverride: Flow<Boolean?> = context.needoraDataStore.data.map { prefs ->
@@ -54,6 +62,17 @@ class UserPreferencesRepository(private val context: Context) {
             displayName = prefs[Keys.SESSION_DISPLAY_NAME] ?: "Guest",
             email = prefs[Keys.SESSION_EMAIL] ?: ""
         )
+    }
+
+    val priorityCriteria: Flow<PriorityCriteriaConfig> = context.needoraDataStore.data.map { prefs ->
+        PriorityCriteriaConfig(
+            urgencyWeight = prefs[Keys.WEIGHT_URGENCY] ?: PriorityCriteriaConfig.DEFAULT.urgencyWeight,
+            criticalityWeight = prefs[Keys.WEIGHT_CRITICALITY] ?: PriorityCriteriaConfig.DEFAULT.criticalityWeight,
+            actionabilityWeight = prefs[Keys.WEIGHT_ACTIONABILITY] ?: PriorityCriteriaConfig.DEFAULT.actionabilityWeight,
+            queueAttentionWeight = prefs[Keys.WEIGHT_QUEUE_ATTENTION] ?: PriorityCriteriaConfig.DEFAULT.queueAttentionWeight,
+            highThresholdPercent = prefs[Keys.THRESHOLD_HIGH] ?: PriorityCriteriaConfig.DEFAULT.highThresholdPercent,
+            mediumThresholdPercent = prefs[Keys.THRESHOLD_MEDIUM] ?: PriorityCriteriaConfig.DEFAULT.mediumThresholdPercent
+        ).normalized()
     }
 
     suspend fun setDarkThemeOverride(enabled: Boolean?) {
@@ -93,6 +112,18 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.AUTH_MODE] = AuthMode.SIGNED_OUT.name
             prefs.remove(Keys.SESSION_DISPLAY_NAME)
             prefs.remove(Keys.SESSION_EMAIL)
+        }
+    }
+
+    suspend fun setPriorityCriteria(config: PriorityCriteriaConfig) {
+        val safe = config.normalized()
+        context.needoraDataStore.edit { prefs ->
+            prefs[Keys.WEIGHT_URGENCY] = safe.urgencyWeight
+            prefs[Keys.WEIGHT_CRITICALITY] = safe.criticalityWeight
+            prefs[Keys.WEIGHT_ACTIONABILITY] = safe.actionabilityWeight
+            prefs[Keys.WEIGHT_QUEUE_ATTENTION] = safe.queueAttentionWeight
+            prefs[Keys.THRESHOLD_HIGH] = safe.highThresholdPercent
+            prefs[Keys.THRESHOLD_MEDIUM] = safe.mediumThresholdPercent
         }
     }
 }

@@ -9,6 +9,7 @@ import com.needora.app.data.model.NeedItem
 import com.needora.app.data.model.NeedPriorityFilter
 import com.needora.app.data.model.NeedSortOption
 import com.needora.app.data.model.NeedUrgency
+import com.needora.app.data.model.PriorityCriteriaConfig
 import com.needora.app.data.model.RequestStatus
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.data.repository.NeedRepository
@@ -32,6 +33,7 @@ data class NeedoraUiState(
     val boardPriorityFilter: NeedPriorityFilter = NeedPriorityFilter.ALL,
     val boardSortOption: NeedSortOption = NeedSortOption.PRIORITY_HIGH_LOW,
     val boardIncludeCompleted: Boolean = false,
+    val priorityCriteria: PriorityCriteriaConfig = PriorityCriteriaConfig.DEFAULT,
     val darkThemeOverride: Boolean? = null,
     val hasCompletedOnboarding: Boolean = false,
     val sessionInfo: SessionInfo = SessionInfo(mode = AuthMode.SIGNED_OUT),
@@ -154,6 +156,7 @@ class NeedoraViewModel(
         selectedCategory,
         urgentOnlyFilter,
         boardFilter,
+        preferencesRepository.priorityCriteria,
         preferencesRepository.darkThemeOverride,
         preferencesRepository.onboardingCompleted,
         preferencesRepository.sessionInfo
@@ -171,9 +174,10 @@ class NeedoraViewModel(
             boardPriorityFilter = board.priorityFilter,
             boardSortOption = board.sortOption,
             boardIncludeCompleted = board.includeCompleted,
-            darkThemeOverride = values[6] as Boolean?,
-            hasCompletedOnboarding = values[7] as Boolean,
-            sessionInfo = values[8] as SessionInfo,
+            priorityCriteria = values[6] as PriorityCriteriaConfig,
+            darkThemeOverride = values[7] as Boolean?,
+            hasCompletedOnboarding = values[8] as Boolean,
+            sessionInfo = values[9] as SessionInfo,
             preferencesLoaded = true
         )
     }.stateIn(
@@ -231,6 +235,34 @@ class NeedoraViewModel(
 
     fun updateRequestStatus(id: String, status: RequestStatus, note: String = "") {
         needRepository.updateStatus(id, status, note)
+    }
+
+    fun updatePriorityCriteria(config: PriorityCriteriaConfig) {
+        viewModelScope.launch {
+            preferencesRepository.setPriorityCriteria(config)
+        }
+    }
+
+    fun resetPriorityCriteria() {
+        viewModelScope.launch {
+            preferencesRepository.setPriorityCriteria(PriorityCriteriaConfig.DEFAULT)
+        }
+    }
+
+    fun recordHumanReview(
+        id: String,
+        finalUrgency: NeedUrgency,
+        suggestedUrgency: NeedUrgency,
+        reviewerName: String,
+        note: String
+    ) {
+        needRepository.recordHumanReview(
+            id = id,
+            finalUrgency = finalUrgency,
+            suggestedUrgency = suggestedUrgency,
+            reviewerName = reviewerName,
+            note = note
+        )
     }
 
     fun addNeed(

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Bookmark
@@ -50,11 +51,13 @@ import com.needora.app.data.model.NeedCategory
 import com.needora.app.data.model.NeedPriorityFilter
 import com.needora.app.data.model.NeedSortOption
 import com.needora.app.data.model.NeedUrgency
+import com.needora.app.data.model.PriorityCriteriaConfig
 import com.needora.app.data.model.RequestStatus
 import com.needora.app.data.repository.AuthMode
 import com.needora.app.ui.screens.ExploreScreen
 import com.needora.app.ui.screens.HomeScreen
 import com.needora.app.ui.screens.PriorityBoardScreen
+import com.needora.app.ui.screens.PriorityCriteriaScreen
 import com.needora.app.ui.screens.ProfileScreen
 import com.needora.app.ui.screens.RequestDetailsScreen
 import com.needora.app.ui.screens.RequestsScreen
@@ -63,6 +66,7 @@ import com.needora.app.viewmodel.NeedoraUiState
 import kotlinx.coroutines.launch
 
 private const val SUBMIT_REQUEST_ROUTE = "submit_request"
+private const val PRIORITY_CRITERIA_ROUTE = "priority_criteria"
 private const val REQUEST_DETAILS_ROUTE = "request_details/{requestId}"
 private fun requestDetailsRoute(requestId: String) = "request_details/$requestId"
 
@@ -82,6 +86,9 @@ fun NeedoraNavHost(
     onToggleBookmark: (String) -> Unit,
     onToggleComplete: (String) -> Unit,
     onUpdateRequestStatus: (String, RequestStatus) -> Unit = { _, _ -> },
+    onUpdatePriorityCriteria: (PriorityCriteriaConfig) -> Unit = {},
+    onResetPriorityCriteria: () -> Unit = {},
+    onRecordHumanReview: (String, NeedUrgency, NeedUrgency, String, String) -> Unit = { _, _, _, _, _ -> },
     onAddNeed: (String, String, NeedCategory, String, String, NeedUrgency, String) -> Unit,
     onSetDarkTheme: (Boolean?) -> Unit,
     onReplayOnboarding: () -> Unit = {},
@@ -116,9 +123,16 @@ fun NeedoraNavHost(
         }
     }
 
+    fun openPriorityCriteria() {
+        navController.navigate(PRIORITY_CRITERIA_ROUTE) {
+            launchSingleTop = true
+        }
+    }
+
     val isSubmitRoute = currentRoute == SUBMIT_REQUEST_ROUTE
     val isDetailsRoute = currentRoute == REQUEST_DETAILS_ROUTE
-    val isSubScreen = isSubmitRoute || isDetailsRoute
+    val isCriteriaRoute = currentRoute == PRIORITY_CRITERIA_ROUTE
+    val isSubScreen = isSubmitRoute || isDetailsRoute || isCriteriaRoute
     val detailRequestId = if (isDetailsRoute) {
         backStackEntry?.arguments?.getString("requestId")
     } else {
@@ -198,6 +212,16 @@ fun NeedoraNavHost(
                     },
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                 )
+                NavigationDrawerItem(
+                    label = { Text("Assessment Criteria") },
+                    selected = isCriteriaRoute,
+                    icon = { Icon(Icons.Outlined.Balance, contentDescription = null) },
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        openPriorityCriteria()
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                )
 
                 Spacer(modifier = Modifier.height(8.dp))
                 HorizontalDivider()
@@ -274,6 +298,20 @@ fun NeedoraNavHost(
                     SUBMIT_REQUEST_ROUTE -> {
                         TopAppBar(
                             title = { Text("Submit Relief Request") },
+                            navigationIcon = {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = "Back"
+                                    )
+                                }
+                            }
+                        )
+                    }
+
+                    PRIORITY_CRITERIA_ROUTE -> {
+                        TopAppBar(
+                            title = { Text("Assessment Criteria") },
                             navigationIcon = {
                                 IconButton(onClick = { navController.popBackStack() }) {
                                     Icon(
@@ -373,6 +411,16 @@ fun NeedoraNavHost(
                         onToggleBookmark = onToggleBookmark,
                         onToggleComplete = onToggleComplete,
                         onOpenSubmitScreen = { openSubmitRequest() },
+                        onOpenRequestDetails = { id -> openRequestDetails(id) },
+                        onOpenCriteriaSettings = { openPriorityCriteria() }
+                    )
+                }
+                composable(PRIORITY_CRITERIA_ROUTE) {
+                    PriorityCriteriaScreen(
+                        config = uiState.priorityCriteria,
+                        sampleRequests = uiState.allNeeds,
+                        onUpdateConfig = onUpdatePriorityCriteria,
+                        onResetConfig = onResetPriorityCriteria,
                         onOpenRequestDetails = { id -> openRequestDetails(id) }
                     )
                 }
@@ -407,12 +455,25 @@ fun NeedoraNavHost(
                     val item = uiState.allNeeds.firstOrNull { it.id == requestId }
                     RequestDetailsScreen(
                         item = item,
+                        criteriaConfig = uiState.priorityCriteria,
+                        defaultReviewerName = if (uiState.sessionInfo.mode == AuthMode.DEMO_USER) {
+                            uiState.sessionInfo.displayName
+                        } else {
+                            ""
+                        },
                         onUpdateStatus = { id, status ->
                             onUpdateRequestStatus(id, status)
                             scope.launch {
                                 snackbarHostState.showSnackbar("Status updated to ${status.label}")
                             }
-                        }
+                        },
+                        onRecordHumanReview = { id, finalUrgency, suggested, reviewer, note ->
+                            onRecordHumanReview(id, finalUrgency, suggested, reviewer, note)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Human review saved: ${finalUrgency.priorityLabel} Priority")
+                            }
+                        },
+                        onOpenCriteriaSettings = { openPriorityCriteria() }
                     )
                 }
                 composable(SUBMIT_REQUEST_ROUTE) {

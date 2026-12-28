@@ -62,5 +62,8 @@ data class NeedItem(
     val status: RequestStatus = if (isCompleted) RequestStatus.COMPLETED else RequestStatus.OPEN,
     val priorityReason: String = "",
     val submittedDateLabel: String = "",
-    val statusHistory: List<StatusHistoryEntry> = emptyList()
+    val statusHistory: List<StatusHistoryEntry> = emptyList(),
+    val reviewStatus: ReviewStatus = ReviewStatus.PENDING_REVIEW,
+    val reviewedBy: String = "",
+    val reviewNote: String = ""
 )

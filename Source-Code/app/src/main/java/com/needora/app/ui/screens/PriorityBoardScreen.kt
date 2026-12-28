@@ -23,8 +23,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FilterAltOff
@@ -72,6 +74,7 @@ fun PriorityBoardScreen(
     onToggleComplete: (String) -> Unit,
     onOpenSubmitScreen: () -> Unit,
     onOpenRequestDetails: (String) -> Unit = {},
+    onOpenCriteriaSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var sortMenuExpanded by remember { mutableStateOf(false) }
@@ -122,6 +125,33 @@ fun PriorityBoardScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+
+                // Human-review advisory banner
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.62f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.VerifiedUser,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Scores are advisory only — final priority requires authorized human review and never auto-denies or guarantees help.",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
                     }
                 }
 
@@ -267,6 +297,17 @@ fun PriorityBoardScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            AssistChip(
+                                onClick = onOpenCriteriaSettings,
+                                label = { Text("Criteria") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Balance,
+                                        contentDescription = "Configure priority criteria",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            )
                             FilterChip(
                                 selected = uiState.boardIncludeCompleted,
                                 onClick = { onSetIncludeCompleted(!uiState.boardIncludeCompleted) },
