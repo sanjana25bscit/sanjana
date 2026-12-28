@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [1b5eded] - 2026-12-28 12:16:25 IST
+
+- **Progression**: `7cd9fb8` --> `06cf882` --> `631a0cd` --> `1b5eded`
+- **Old Commit Hash**: `631a0cd`
+- **New Commit Hash**: `1b5eded`
+- **Timestamp (IST)**: `2026-12-28 12:16:25 IST`
+- **Commit Message**: `feat(onboarding): add 3-slide Needora onboarding flow`
+
+### Progression Summary
+Added OnboardingScreen.kt with a 3-slide HorizontalPager covering Needora's purpose, relief request prioritization (Urgent, Today, Flexible), and core user activities (Explore, Bookmark, Post Need, Complete).
+Included Skip, Next, and Get Started controls with animated pill page indicators and smooth transition into the main app.
+Persisted onboarding completion in DataStore via UserPreferencesRepository, routed Splash -> Onboarding -> Main in MainActivity, and added a "Replay Onboarding Tour" button on ProfileScreen.
+Added NeedoraUiStateTest.kt and verified clean debug APK build (app-debug.apk, 21.75 MB) with 0 warnings and 6/6 unit tests passing.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__10-46-05.log (146 bytes), 2026-12-28__11-06-55.log (1,176 bytes, last written 2026-12-28 11:54:53 IST), and an empty 2026-12-28__12-00-14.log (0 bytes).
+The non-empty logs precede the 12:14 IST onboarding implementation window; no entries in 2026-12-28__12-00-14.log were flushed for this commit.
+Raw keylogger binaries and session logs remain excluded from staging and untracked locally.
+No secrets or local.properties files were committed.
+
+---
+
 ## [7cd9fb8] - 2026-12-28 11:52:18 IST
 
 - **Progression**: `a2b4a70` --> `85e0a69` --> `050b375` --> `7cd9fb8`
