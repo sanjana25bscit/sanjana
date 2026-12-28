@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [2e558a8] - 2026-12-28 12:32:38 IST
+
+- **Progression**: `093ff54` --> `4192537` --> `2e558a8`
+- **Old Commit Hash**: `4192537`
+- **New Commit Hash**: `2e558a8`
+- **Timestamp (IST)**: `2026-12-28 12:32:38 IST`
+- **Commit Message**: `feat(dashboard): add responsive Needora dashboard with menu and activities`
+
+### Progression Summary
+Upgraded HomeScreen.kt into a responsive main dashboard with a time-aware welcome banner, relief request summary cards (2x2 on phones, 4-column on >=600dp), quick actions (Post Need, Browse Urgent, Explore, My Requests), recent activities timeline, and widthIn(max = 960.dp) wide-screen centering.
+Added a ModalNavigationDrawer menu with TopAppBar menu and profile actions in NeedoraNavHost.kt, linking Dashboard, Explore, My Requests, Profile, Replay Onboarding, and Sign Out/Sign In.
+Added ActivityItem.kt and live activity logging in NeedRepository.kt (updated on post, bookmark, and completion), plus urgent-only filtering and Post Need auto-open sheet support on RequestsScreen.kt.
+Expanded unit tests in NeedRepositoryTest.kt and NeedoraUiStateTest.kt; verified clean debug APK build (app-debug.apk) with 0 warnings and 11/11 tests passing.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__10-46-05.log (146 bytes), 2026-12-28__11-06-55.log (1,176 bytes), and 2026-12-28__12-00-14.log (0 bytes).
+No new keylogger bytes were written during the 12:29 IST dashboard session; all non-empty logs precede this commit.
+Raw keylogger binaries and session logs remain excluded from staging and untracked locally.
+No secrets, passwords, or local.properties files were committed.
+
+---
+
 ## [093ff54] - 2026-12-28 12:28:40 IST
 
 - **Progression**: `1b5eded` --> `fdbd6b8` --> `093ff54`
