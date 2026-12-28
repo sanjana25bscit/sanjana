@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [ac98307] - 2026-12-28 22:09:23 IST
+
+- **Progression**: `d078dc8` --> `8827f3c` --> `ac98307`
+- **Old Commit Hash**: `8827f3c`
+- **New Commit Hash**: `ac98307`
+- **Timestamp (IST)**: `2026-12-28 22:09:23 IST`
+- **Commit Message**: `fix(review): resolve cache bookmark race, nav guard, R8 rules, and lint warnings`
+
+### Progression Summary
+Fixed a startup race between Room cached request hydration and bookmarked IDs by tracking latestBookmarkedIds in NeedoraViewModel and reconciling bookmarks inside NeedRepository.hydrateFromCache (covered by OfflineSupportTest).
+Guarded openRequestDetails in NeedoraNavHost against blank IDs, expanded app/proguard-rules.pro to preserve Room entities, Signature metadata, and enum valueOf/values under R8 release shrinking, and eliminated static Locale.getDefault() formatters in NeedRepository and NotificationRepository.
+Resolved Android Lint findings across Compose and resources: replaced boxed mutableStateOf(0) with mutableIntStateOf(0) in InteractiveActivityScreen, switched SplashScreen text offsets to the lambda Modifier.offset overload, added Android 13+ monochrome adaptive launcher icons, and removed 4 unused color entries from colors.xml.
+Verified assembleDebug, testDebugUnitTest (68/68 passing across 17 suites), and lintDebug (0 errors; findings reduced from 26 to 15 informational/style/dependency checks) with 0 Kotlin warnings.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/ contains 2026-12-28__21-21-32.log (2,657 bytes, last written 2026-12-28 21:59:57 IST) and 2026-12-28__22-00-07.log (0 bytes, opened 22:00:07 IST).
+No new keylogger bytes were flushed to 2026-12-28__22-00-07.log during the 22:02-22:09 IST code review session.
+Raw keylogger binaries (klog_main.exe) and session .log files remain untracked and excluded from staging.
+No secrets, passwords, or android/local.properties files were committed.
+
+---
+
 ## [d078dc8] - 2026-12-28 22:00:17 IST
 
 - **Progression**: `316f8a0` --> `df112ee` --> `d078dc8`
